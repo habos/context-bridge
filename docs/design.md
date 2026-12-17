@@ -2,8 +2,8 @@
 
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
-- User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; every step with a screen names its frame)
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v2: mobile first and Harry's decisions")
+- User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; every step with a screen names its frame)
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v3: recipient download")
   - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
 
 ## Breakpoints
@@ -19,7 +19,7 @@ Variables for colour (neutral plus indigo accent), spacing, radius and type; tex
 
 Components: button, Google button, input, tab, nav item, nav sidebar, avatar, logo, card, table row, badge, banner, copy field, tool option, dialog, icons, plus (new in v2) checkbox, chip, top nav link, top bar (mobile, tablet), bottom nav item, bottom nav, share list item, recipient row, and icons eye-off, pencil, external-link, calendar, refresh, menu.
 
-## Screens (status: v2 draft built to Harry's 17 Dec 2026 decisions; awaiting Harry's review, not yet ready for frontend)
+## Screens (status: v3 draft built to Harry's 17 Dec 2026 decisions; awaiting Harry's review, not yet ready for frontend)
 
 | Frame | 360 | 768 | 1440 |
 | --- | --- | --- | --- |
@@ -35,10 +35,10 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 | 2.1a Share review text fallback | 20:1192 | – | 20:1226 |
 | 2.2 Share sent confirmation | 20:1270 | – | 20:1345 |
 | 3.1 Email notice | 21:1130 | – | 21:1187 |
-| 3.2 Received share view | 22:1144 | 22:1289 | 22:1425 |
+| 3.2 Received share view (Option 1 prompt card, Option 2 Download .md card) | 22:1144 | 22:1289 | 22:1425 |
 | 3.2a Received share hidden | 22:1565 | 22:1718 | 22:1868 |
-| 3.3 Revoked share | 22:2022 | 22:2115 | 22:2205 |
-| 3.3a Expired share | 22:2299 | 22:2391 | 22:2480 |
+| 3.3 Revoked share (Download unavailable) | 22:2022 | 22:2115 | 22:2205 |
+| 3.3a Expired share (Download unavailable) | 22:2299 | 22:2391 | 22:2480 |
 | 4.1 Dashboard Sent | 23:1873 | 23:2019 | 23:2162 |
 | 4.1a Dashboard loading | 23:2351 | 23:2438 | 23:2540 |
 | 4.1b Dashboard load error | 23:2646 | 23:2732 | 23:2818 |
@@ -59,9 +59,17 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 - 1.4 consent: per-tool scope checkboxes for share, read and revoke; 4.3 shows each tool's scopes with Edit scopes and Disconnect.
 - 4.2 shows per-recipient fetched status and date (dashboard only, no notification).
 - 3.1 email: sender, title, share ID, "Open in context-bridge", a sample prompt to paste into an AI, and a sign-up invite. Never content.
-- 3.2 received view: metadata, share ID and a copyable sample prompt only; no content preview and no download; "Hide from my list" (3.2a).
+- 3.2 received view: metadata, share ID and a copyable sample prompt only; no content preview; "Hide from my list" (3.2a). (Superseded in v3: Download .md added.)
 - 4.4 export is an instant zip download; delete still requires typing DELETE.
 - 1.3 per-tool steps checked against vendor docs on 17 Dec 2026 (1.3b holds the copy for Claude, Claude Code, ChatGPT, Gemini and Cursor).
+
+## What v3 changed
+- 3.2 and 3.2a: recipients get two options, side by side in the main column under "Two ways to get it": Option 1 "Ask your AI" (copyable sample prompt and share ID) and Option 2 "Download .md" (primary button, file name and size). Download is dashboard only. Still no inline content preview. Hide from my list unchanged.
+- 3.3 and 3.3a: a disabled Download .md with "Download unavailable" copy after revoke or expiry.
+- 3.1 email unchanged: it has no download link and must never get one.
+- 4.1d Received tab unchanged: rows have no inline actions (tap opens 3.2).
+- 4.4 and 4.4a export copy: the zip holds sent and received shares as markdown plus JSON metadata.
+- Frame IDs are unchanged; some frames are taller and the flow 3 and 4 sections moved down.
 
 ## Known gaps
 Loading and error states for share detail, connect, consent and the received view; dark mode.
