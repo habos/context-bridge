@@ -21,7 +21,7 @@ Decided with Harry on 2026-12-17.
 | Hosting | Vercel plus Neon, with no lock-in: own Google OAuth, Drizzle, a working Dockerfile. |
 | Privacy | Encrypted at rest, sender can revoke, every share expires (30-day default, 1-year max), users can export and delete all data. |
 | Agents | Parallel Claude Code sessions, one per issue. Harry approves every merge. |
-| Design | Figma, new file, web only. |
+| Design | Figma, web only, mobile first: every dashboard screen is designed at 360 px first, then scaled up to tablet (768) and desktop (1440) with min-width media queries. |
 
 ## First MCP tools
 - `share_context`: package markdown plus metadata and send to one or more recipient emails, with expiry (default 30 days, max 1 year).

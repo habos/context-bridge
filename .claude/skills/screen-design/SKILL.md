@@ -4,7 +4,7 @@ description: How to design context-bridge web screens in Figma. Use when creatin
 ---
 # Screen design
 
-- Web only, desktop frames 1440 wide with a 360-wide mobile-web check for key screens.
+- Web only, mobile first: design every screen at 360 px first, then 768 and 1440 variants. Frame names add the breakpoint, e.g. `4.1 Dashboard / 360`.
 - Build from the Foundations page: variables for colour, type and spacing, and components (button, input, card, table row, badge, dialog, nav). Never hard-code values on screens.
 - Use auto layout everywhere so the frontend agent can map frames to flexbox and Tailwind.
 - Every screen covers its empty, loading and error states where they apply.
