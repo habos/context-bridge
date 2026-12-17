@@ -9,6 +9,7 @@ Decided with Harry on 2026-12-17.
 | Clients at launch | Claude (Code, Desktop, claude.ai), ChatGPT, Gemini, and other AI tools with large market share. |
 | Saving | Only when the user asks. A share is a deliberate package, like emailing a meeting recap. |
 | Delivery | The sender's AI shares directly to recipients through the MCP. The recipient asks their AI in natural language to fetch it into context; a share ID is the fallback. |
+| Confirmation | Before sending, the AI shows the drafted markdown, recipients and expiry, and sends only after the user says yes. |
 | Notification | Email to the recipient with sender, title and share ID. Never the content. |
 | Search | Full-text plus pgvector embeddings from day one. |
 | Stack | TypeScript, Next.js, Postgres with pgvector. |
