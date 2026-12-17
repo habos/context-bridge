@@ -7,7 +7,8 @@ description: Rules for creating shares, notifying recipients, and natural-langua
 Sharing
 - A share packages one context entry for one or more recipient emails, with an expiry: 30 days by default, at most 1 year (enforced server-side).
 - Recipients who have no account yet get access once they sign in with that Google email.
-- Email notification contains sender name, title, share ID and a link. Never the content.
+- Email notification contains sender name, title, share ID, an Open in context-bridge link, and a sample prompt to paste into the recipient's AI. Never the content.
+- Recipients read content only through `find_shared_context` / `get_context`. The dashboard shows received-share metadata only, with no content view or download; recipients may hide a share from their list.
 - Record the first fetch per recipient (time only) and show it in the sender's share detail. Never notify the sender about fetches.
 - Revoke and expiry take effect immediately for every read path, including search results.
 
