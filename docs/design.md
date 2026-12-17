@@ -2,33 +2,66 @@
 
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
-- User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v1: Foundations and flows 1 to 4")
+- User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; every step with a screen names its frame)
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v2: mobile first and Harry's decisions")
+  - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
+
+## Breakpoints
+Mobile first. Every dashboard screen exists at 360 (base styles), 768 (`md:`) and 1440 (`xl:` and up), laid out in one row per screen inside its flow section. Frame names: `<flow>.<step> <Name> / <width>`.
+
+- 360: `Top bar/Mobile` plus `Bottom nav`; single column; page padding 24/16.
+- 768: `Top bar/Tablet` with nav links; single column; padding 32.
+- 1440: `Nav sidebar` (248); two columns where a screen has a side panel (side column 340 to 360); padding 40/48.
+- The AI chat mock-ups (flow 2) and the email notice (3.1) are not our web app, so they have 360 and 1440 only.
 
 ## Foundations
-Variables for colour (neutral plus indigo accent), spacing, radius and type; text styles in Inter and JetBrains Mono; components: button, Google button, input, tab, nav item, nav sidebar, avatar, logo, card, table row, badge, banner, copy field, tool option, dialog, icons.
+Variables for colour (neutral plus indigo accent), spacing, radius and type; text styles in Inter and JetBrains Mono.
 
-## Screens (status: v1 draft, awaiting Harry's review; not yet ready for frontend)
-| Frame | Node |
-| --- | --- |
-| 1.1 Sign in | 5:113 |
-| 1.1a Sign in error | 10:829 |
-| 1.2 Dashboard empty state | 5:136 |
-| 1.3 Connect an AI tool | 5:225 |
-| 1.4 OAuth consent | 5:358 |
-| 2.1 Share review in AI chat | 6:266 |
-| 2.2 Share sent confirmation | 6:391 |
-| 3.1 Email notice | 7:336 |
-| 3.2 Received context view | 7:386 |
-| 3.2m Received context mobile 360 | 10:1153 |
-| 3.3 Revoked or expired share | 7:506 |
-| 4.1 Dashboard with Sent and Received | 8:452 |
-| 4.1a Dashboard loading | 10:855 |
-| 4.1b Dashboard load error | 10:970 |
-| 4.1c Received tab empty | 10:1045 |
-| 4.1m Dashboard mobile 360 | 10:1103 |
-| 4.2 Share detail | 8:644 |
-| 4.3 Connected AI tools | 9:693 |
-| 4.4 Account settings with delete dialog | 9:864 |
+Components: button, Google button, input, tab, nav item, nav sidebar, avatar, logo, card, table row, badge, banner, copy field, tool option, dialog, icons, plus (new in v2) checkbox, chip, top nav link, top bar (mobile, tablet), bottom nav item, bottom nav, share list item, recipient row, and icons eye-off, pencil, external-link, calendar, refresh, menu.
 
-Known gaps: loading and error states for share detail, connect, consent and received view; dark mode.
+## Screens (status: v2 draft built to Harry's 17 Dec 2026 decisions; awaiting Harry's review, not yet ready for frontend)
+
+| Frame | 360 | 768 | 1440 |
+| --- | --- | --- | --- |
+| 1.1 Sign in | 17:266 | 17:290 | 17:314 |
+| 1.1a Sign in error | 17:338 | 17:371 | 17:404 |
+| 1.1b Sign in from share invite | 17:437 | 17:464 | 17:491 |
+| 1.2 Dashboard empty state | 18:389 | 18:473 | 18:551 |
+| 1.3 Connect an AI tool | 19:683 | 19:836 | 19:981 |
+| 1.3b Connect steps for each tool (content for step 3 of 1.3) | 19:1130 | – | – |
+| 1.4 OAuth consent | 18:633 | 18:691 | 18:749 |
+| 1.4a OAuth consent nothing selected | 18:807 | 18:862 | 18:917 |
+| 2.1 Share review in AI chat (rich card) | 20:970 | – | 20:1077 |
+| 2.1a Share review text fallback | 20:1192 | – | 20:1226 |
+| 2.2 Share sent confirmation | 20:1270 | – | 20:1345 |
+| 3.1 Email notice | 21:1130 | – | 21:1187 |
+| 3.2 Received share view | 22:1144 | 22:1289 | 22:1425 |
+| 3.2a Received share hidden | 22:1565 | 22:1718 | 22:1868 |
+| 3.3 Revoked share | 22:2022 | 22:2115 | 22:2205 |
+| 3.3a Expired share | 22:2299 | 22:2391 | 22:2480 |
+| 4.1 Dashboard Sent | 23:1873 | 23:2019 | 23:2162 |
+| 4.1a Dashboard loading | 23:2351 | 23:2438 | 23:2540 |
+| 4.1b Dashboard load error | 23:2646 | 23:2732 | 23:2818 |
+| 4.1c Received tab empty | 23:2908 | 23:2981 | 23:3054 |
+| 4.1d Dashboard Received | 23:3131 | 23:3245 | 23:3359 |
+| 4.2 Share detail | 24:3010 | 24:3205 | 24:3388 |
+| 4.2a Share detail expiry error | 24:3576 | 24:3762 | 24:3945 |
+| 4.3 Connected AI tools (one tool in edit-scopes state) | 25:3592 | 25:3766 | 25:3925 |
+| 4.4 Account settings | 25:4088 | 25:4173 | 25:4252 |
+| 4.4a Delete account dialog | 25:4335 | 25:4445 | 25:4546 |
+
+72 frames in total.
+
+## What v2 changed
+- Mobile first at 360, 768 and 1440 for every dashboard screen.
+- 2.1 keeps the rich card (Send, Edit, Cancel) and adds 2.1a, the plain-text confirmation ("Reply yes to send").
+- Every share expires: quick picks 7 days, 30 days (default), 90 days, 1 year, or a custom date up to 1 year after sharing (4.2, error in 4.2a). No "no expiry" anywhere.
+- 1.4 consent: per-tool scope checkboxes for share, read and revoke; 4.3 shows each tool's scopes with Edit scopes and Disconnect.
+- 4.2 shows per-recipient fetched status and date (dashboard only, no notification).
+- 3.1 email: sender, title, share ID, "Open in context-bridge", a sample prompt to paste into an AI, and a sign-up invite. Never content.
+- 3.2 received view: metadata, share ID and a copyable sample prompt only; no content preview and no download; "Hide from my list" (3.2a).
+- 4.4 export is an instant zip download; delete still requires typing DELETE.
+- 1.3 per-tool steps checked against vendor docs on 17 Dec 2026 (1.3b holds the copy for Claude, Claude Code, ChatGPT, Gemini and Cursor).
+
+## Known gaps
+Loading and error states for share detail, connect, consent and the received view; dark mode.
