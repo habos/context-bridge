@@ -14,6 +14,7 @@ Decided with Harry on 2026-12-17.
 | Expiry | Every share expires after 30 days by default; the sender can choose any date up to 1 year. No share lasts longer than 1 year. |
 | Tool permissions | OAuth scopes `share`, `read` and `revoke`. On the consent screen the user picks scopes per connected tool, so a tool can be read-only. Scopes can be changed or the tool disconnected from the dashboard. |
 | Received shares | Content reaches recipients only through their AI. The dashboard shows metadata (sender, title, tags, dates, share ID) but not the content, and there is no download. Recipients can hide a share from their list. |
+| Export | Instant download of a zip (markdown plus JSON metadata) from account settings. Never emailed. |
 | Notification | Email to the recipient with sender, title, share ID and an "Open in context-bridge" button. Recipients without an account are invited to sign up with Google and connect a tool. It includes a sample prompt to paste into their AI, e.g. "Get the context Sam Rivera shared with me about the Q3 launch (share ID ab12cd)". Never the content. |
 | Search | Full-text plus pgvector embeddings from day one. |
 | Stack | TypeScript, Next.js, Postgres with pgvector. |
