@@ -12,6 +12,7 @@ Decided with Harry on 2026-12-17.
 | Confirmation | Before sending, the AI shows the drafted markdown, recipients and expiry, and sends only after the user says yes. Where the AI tool supports interactive UI (for example MCP Apps or elicitation), show a rich card with Send and Edit buttons; elsewhere fall back to plain text asking the user to reply yes. |
 | Fetch status | Senders see per-recipient fetched status and date in the dashboard only. No notification is sent when a share is fetched. |
 | Expiry | Every share expires after 30 days by default; the sender can choose any date up to 1 year. No share lasts longer than 1 year. |
+| Tool permissions | OAuth scopes `share`, `read` and `revoke`. On the consent screen the user picks scopes per connected tool, so a tool can be read-only. Scopes can be changed or the tool disconnected from the dashboard. |
 | Notification | Email to the recipient with sender, title and share ID. Never the content. |
 | Search | Full-text plus pgvector embeddings from day one. |
 | Stack | TypeScript, Next.js, Postgres with pgvector. |
