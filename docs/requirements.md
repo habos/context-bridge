@@ -1,0 +1,25 @@
+# Requirements
+
+Decided with Harry on 2026-12-17.
+
+| Topic | Decision |
+| --- | --- |
+| Sharing | With other people from day one. |
+| Context | Typed markdown entries with metadata: type, title, tags, source tool, author, timestamps. |
+| Clients at launch | Claude (Code, Desktop, claude.ai), ChatGPT, Gemini, and other AI tools with large market share. |
+| Saving | Only when the user asks. A share is a deliberate package, like emailing a meeting recap. |
+| Delivery | The sender's AI shares directly to recipients through the MCP. The recipient asks their AI in natural language to fetch it into context; a share ID is the fallback. |
+| Notification | Email to the recipient with sender, title and share ID. Never the content. |
+| Search | Full-text plus pgvector embeddings from day one. |
+| Stack | TypeScript, Next.js, Postgres with pgvector. |
+| Hosting | Vercel plus Neon, with no lock-in: own Google OAuth, Drizzle, a working Dockerfile. |
+| Privacy | Encrypted at rest, sender can revoke, optional expiry per share, users can export and delete all data. |
+| Agents | Parallel Claude Code sessions, one per issue. Harry approves every merge. |
+| Design | Figma, new file, web only. |
+
+## First MCP tools
+- `share_context`: package markdown plus metadata and send to one or more recipient emails, with optional expiry.
+- `find_shared_context`: natural-language search over context shared with me (and by me).
+- `get_context`: fetch one share by share ID.
+- `list_shares`: list sent and received shares.
+- `revoke_share`: revoke a share I sent.

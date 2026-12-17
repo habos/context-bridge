@@ -1,0 +1,17 @@
+---
+name: sharing-and-search
+description: Rules for creating shares, notifying recipients, and natural-language retrieval with full-text plus pgvector. Use when working on share or search logic.
+---
+# Sharing and search
+
+Sharing
+- A share packages one context entry for one or more recipient emails, with an optional expiry.
+- Recipients who have no account yet get access once they sign in with that Google email.
+- Email notification contains sender name, title, share ID and a link. Never the content.
+- Revoke and expiry take effect immediately for every read path, including search results.
+
+Search
+- Hybrid retrieval: Postgres full-text (`tsvector`, `websearch_to_tsquery`) plus pgvector cosine similarity, merged with reciprocal rank fusion.
+- Search only over entries the caller sent or received through a live share.
+- Embeddings are computed on save behind a small provider interface so the model can be swapped; record the model name with each vector.
+- Share ID lookup is the exact fallback when natural-language search misses.
