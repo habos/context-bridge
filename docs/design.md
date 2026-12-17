@@ -1,5 +1,10 @@
 # Design
 
-Figma file: link added once the user flows are drafted.
+User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX
 
-Screens follow the user flows: sign in, connect an AI tool, share context, receive and fetch, manage and revoke, export and delete.
+1. Sign in and connect an AI tool
+2. Share context with someone
+3. Receive and fetch shared context
+4. Manage shares and data
+
+Screen designs will be added to a Figma design file once the flows are agreed.
