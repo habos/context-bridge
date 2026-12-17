@@ -16,12 +16,12 @@ Decided with Harry on 2026-12-17.
 | Search | Full-text plus pgvector embeddings from day one. |
 | Stack | TypeScript, Next.js, Postgres with pgvector. |
 | Hosting | Vercel plus Neon, with no lock-in: own Google OAuth, Drizzle, a working Dockerfile. |
-| Privacy | Encrypted at rest, sender can revoke, optional expiry per share, users can export and delete all data. |
+| Privacy | Encrypted at rest, sender can revoke, every share expires (30-day default, 1-year max), users can export and delete all data. |
 | Agents | Parallel Claude Code sessions, one per issue. Harry approves every merge. |
 | Design | Figma, new file, web only. |
 
 ## First MCP tools
-- `share_context`: package markdown plus metadata and send to one or more recipient emails, with optional expiry.
+- `share_context`: package markdown plus metadata and send to one or more recipient emails, with expiry (default 30 days, max 1 year).
 - `find_shared_context`: natural-language search over context shared with me (and by me).
 - `get_context`: fetch one share by share ID.
 - `list_shares`: list sent and received shares.
