@@ -19,7 +19,8 @@ context-bridge lets a user deliberately share a package of context with another 
 - Configuration comes from environment variables documented in `.env.example`. Never commit secrets.
 
 ## Team and workflow
-- Agents are defined in `.claude/agents/`. Each issue is worked by one parallel Claude Code session in the role named on the issue.
+- Agents are defined in `.claude/agents/`: tech-lead, backend-mcp, frontend, ui-ux, qa, security-devops. Only ui-ux edits Figma.
+- Agent definitions live in `.claude/agents/`. Each issue is worked by one parallel Claude Code session in the role named on the issue.
 - One issue, one branch (`<role>/<issue-number>-<slug>`), one PR that links the issue.
 - Harry approves and merges every PR. Agents never merge, force-push to `main`, or change branch protection.
 - Follow `.claude/skills/pr-workflow/SKILL.md` for commits, PRs and the definition of done.
