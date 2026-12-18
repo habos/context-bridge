@@ -15,7 +15,8 @@
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "db:generate": "pnpm --filter @context-bridge/db generate",
-    "db:migrate": "pnpm --filter @context-bridge/db migrate"
+    "db:migrate": "pnpm --filter @context-bridge/db migrate",
+    "test:e2e": "pnpm --filter @context-bridge/web test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -29,7 +29,7 @@ context-bridge lets a user deliberately share a package of context with another 
 - `pnpm install`; copy `.env.example` to `.env` and fill it in.
 - `docker compose up -d db` starts Postgres 17 with pgvector; `pnpm db:migrate` applies migrations.
 - `pnpm dev` runs web (3000) and mcp (3001).
-- `pnpm lint`, `pnpm typecheck`, `pnpm test` (unit), `pnpm test:integration` (needs `DATABASE_URL`).
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` (unit), `pnpm test:integration` and `pnpm test:e2e` (both need `DATABASE_URL`). Test helpers: `packages/testing/README.md`.
 - `pnpm db:generate` after changing `packages/db/schema.ts`; commit the SQL.
 - `docker build --target web .` and `docker build --target mcp .` build the images.
 - Architecture: `docs/adr/0002-architecture.md`.
