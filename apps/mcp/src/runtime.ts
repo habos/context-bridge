@@ -1,6 +1,7 @@
 import { createDb, postgresRateLimiter } from '@context-bridge/db';
 import { mailerFromEnv } from '@context-bridge/mail';
 import { createApp } from './app';
+import { embeddingProviderFromEnv } from './embeddings';
 import { loadConfig, type McpConfig } from './config';
 import { createDbVerifier } from './verifier';
 
@@ -19,6 +20,7 @@ export function buildApp(config: McpConfig = loadConfig()) {
       mailer: mailerFromEnv({ ...config, NODE_ENV: process.env.NODE_ENV }),
       rateLimiter: postgresRateLimiter(db),
       appUrl: config.AUTH_ISSUER_URL,
+      embeddings: embeddingProviderFromEnv(config),
     },
   });
 }

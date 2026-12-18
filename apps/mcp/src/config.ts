@@ -11,6 +11,11 @@ const env = z.object({
   SMTP_URL: z.string().optional(),
   /** From address of notices, e.g. "context-bridge <no-reply@example.com>". */
   MAIL_FROM: z.string().optional(),
+  /** 'voyage' or 'none' (full-text search only). */
+  EMBEDDING_PROVIDER: z.enum(['none', 'voyage']).default('none'),
+  VOYAGE_API_KEY: z.string().optional(),
+  /** Overrides the provider's default model, e.g. voyage-4-lite. */
+  EMBEDDING_MODEL: z.string().optional(),
 });
 
 export type McpConfig = z.infer<typeof env>;

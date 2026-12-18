@@ -13,6 +13,7 @@ import {
 } from '@context-bridge/shared';
 import { grantedScopes, userIdOf } from './auth';
 import type { ToolDeps } from './tools/deps';
+import { findSharedContext } from './tools/find-shared-context';
 import { getContext, listShares, revokeShare } from './tools/read-tools';
 import { shareContext } from './tools/share-context';
 
@@ -88,7 +89,7 @@ export function createMcpServer(deps: ToolDeps): McpServer {
       inputSchema: findSharedContextInput,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    guarded('find_shared_context'),
+    guarded('find_shared_context', (args, auth) => findSharedContext(deps, userIdOf(auth), args)),
   );
 
   server.registerTool(
