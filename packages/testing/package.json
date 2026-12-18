@@ -1,0 +1,27 @@
+{
+  "name": "@context-bridge/testing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Test-only helpers: fresh databases, factories, the negative access suite and mocked sign-in. Never imported by app code.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./global-setup": "./src/global-setup.ts",
+    "./vitest": "./src/vitest.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@context-bridge/db": "workspace:*",
+    "@context-bridge/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  },
+  "peerDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
