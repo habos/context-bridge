@@ -43,6 +43,39 @@ jobs:
         run: pnpm db:generate && git diff --exit-code packages/db/migrations
       - run: pnpm audit --prod --audit-level high
 
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: context_bridge
+          POSTGRES_PASSWORD: context_bridge
+          POSTGRES_DB: context_bridge
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U context_bridge" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://context_bridge:context_bridge@localhost:5432/context_bridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @context-bridge/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
+
   docker:
     runs-on: ubuntu-latest
     steps:
