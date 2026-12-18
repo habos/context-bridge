@@ -2,8 +2,8 @@
 
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
-- User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; every step with a screen names its frame)
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v3: recipient download")
+- User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; 18 Dec 2026: hide step removed from flows 3 and 4, "Filter or sort by status" added to flow 4; every step with a screen names its frame)
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4: status sort, no hide")
   - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
 
 ## Breakpoints
@@ -17,9 +17,9 @@ Mobile first. Every dashboard screen exists at 360 (base styles), 768 (`md:`) an
 ## Foundations
 Variables for colour (neutral plus indigo accent), spacing, radius and type; text styles in Inter and JetBrains Mono.
 
-Components: button, Google button, input, tab, nav item, nav sidebar, avatar, logo, card, table row, badge, banner, copy field, tool option, dialog, icons, plus (new in v2) checkbox, chip, top nav link, top bar (mobile, tablet), bottom nav item, bottom nav, share list item, recipient row, and icons eye-off, pencil, external-link, calendar, refresh, menu.
+Components: button, Google button, input, tab, nav item, nav sidebar, avatar, logo, card, table row, badge, banner, copy field, tool option, dialog, icons, plus (new in v2) checkbox, chip, top nav link, top bar (mobile, tablet), bottom nav item, bottom nav, share list item, recipient row, and icons eye-off, pencil, external-link, calendar, refresh, menu; plus (new in v4) sort select (Default and Compact), menu option (Default and Selected), and icons chevron-down and arrow-up-down.
 
-## Screens (status: v3 draft built to Harry's 17 Dec 2026 decisions; awaiting Harry's review, not yet ready for frontend)
+## Screens (status: v4 draft built to Harry's 17 and 18 Dec 2026 decisions; awaiting Harry's review, not yet ready for frontend)
 
 | Frame | 360 | 768 | 1440 |
 | --- | --- | --- | --- |
@@ -36,21 +36,22 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 | 2.2 Share sent confirmation | 20:1270 | – | 20:1345 |
 | 3.1 Email notice | 21:1130 | – | 21:1187 |
 | 3.2 Received share view (Option 1 prompt card, Option 2 Download .md card) | 22:1144 | 22:1289 | 22:1425 |
-| 3.2a Received share hidden | 22:1565 | 22:1718 | 22:1868 |
 | 3.3 Revoked share (Download unavailable) | 22:2022 | 22:2115 | 22:2205 |
 | 3.3a Expired share (Download unavailable) | 22:2299 | 22:2391 | 22:2480 |
-| 4.1 Dashboard Sent | 23:1873 | 23:2019 | 23:2162 |
-| 4.1a Dashboard loading | 23:2351 | 23:2438 | 23:2540 |
+| 4.1 Dashboard Sent (status filter chips and sort) | 23:1873 | 23:2019 | 23:2162 |
+| 4.1a Dashboard loading (filters shown without counts) | 23:2351 | 23:2438 | 23:2540 |
 | 4.1b Dashboard load error | 23:2646 | 23:2732 | 23:2818 |
-| 4.1c Received tab empty | 23:2908 | 23:2981 | 23:3054 |
-| 4.1d Dashboard Received | 23:3131 | 23:3245 | 23:3359 |
+| 4.1c Received tab empty (no filters: nothing to filter) | 23:2908 | 23:2981 | 23:3054 |
+| 4.1d Dashboard Received (status filter chips and sort) | 23:3131 | 23:3245 | 23:3359 |
+| 4.1e No shares match filter (Received, "Expiring soon" selected, Clear filter) | 28:4475 | 28:4551 | 28:4636 |
+| 4.1f Sort options (bottom sheet at 360, dropdown at 768 and 1440) | 28:4828 | 28:4924 | 28:5035 |
 | 4.2 Share detail | 24:3010 | 24:3205 | 24:3388 |
 | 4.2a Share detail expiry error | 24:3576 | 24:3762 | 24:3945 |
 | 4.3 Connected AI tools (one tool in edit-scopes state) | 25:3592 | 25:3766 | 25:3925 |
 | 4.4 Account settings | 25:4088 | 25:4173 | 25:4252 |
 | 4.4a Delete account dialog | 25:4335 | 25:4445 | 25:4546 |
 
-72 frames in total.
+75 frames in total.
 
 ## What v2 changed
 - Mobile first at 360, 768 and 1440 for every dashboard screen.
@@ -59,17 +60,29 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 - 1.4 consent: per-tool scope checkboxes for share, read and revoke; 4.3 shows each tool's scopes with Edit scopes and Disconnect.
 - 4.2 shows per-recipient fetched status and date (dashboard only, no notification).
 - 3.1 email: sender, title, share ID, "Open in context-bridge", a sample prompt to paste into an AI, and a sign-up invite. Never content.
-- 3.2 received view: metadata, share ID and a copyable sample prompt only; no content preview; "Hide from my list" (3.2a). (Superseded in v3: Download .md added.)
+- 3.2 received view: metadata, share ID and a copyable sample prompt only; no content preview; "Hide from my list" (3.2a). (Superseded in v3: Download .md added. Superseded in v4: hide removed, 3.2a deleted.)
 - 4.4 export is an instant zip download; delete still requires typing DELETE.
 - 1.3 per-tool steps checked against vendor docs on 17 Dec 2026 (1.3b holds the copy for Claude, Claude Code, ChatGPT, Gemini and Cursor).
 
 ## What v3 changed
-- 3.2 and 3.2a: recipients get two options, side by side in the main column under "Two ways to get it": Option 1 "Ask your AI" (copyable sample prompt and share ID) and Option 2 "Download .md" (primary button, file name and size). Download is dashboard only. Still no inline content preview. Hide from my list unchanged.
+- 3.2 and 3.2a: recipients get two options, side by side in the main column under "Two ways to get it": Option 1 "Ask your AI" (copyable sample prompt and share ID) and Option 2 "Download .md" (primary button, file name and size). Download is dashboard only. Still no inline content preview. Hide from my list unchanged. (Superseded in v4: no hide.)
 - 3.3 and 3.3a: a disabled Download .md with "Download unavailable" copy after revoke or expiry.
 - 3.1 email unchanged: it has no download link and must never get one.
 - 4.1d Received tab unchanged: rows have no inline actions (tap opens 3.2).
 - 4.4 and 4.4a export copy: the zip holds sent and received shares as markdown plus JSON metadata.
 - Frame IDs are unchanged; some frames are taller and the flow 3 and 4 sections moved down.
+
+## What v4 changed
+- No hide (Harry, 18 Dec 2026): "Hide from my list" removed from 3.2, 3.3 and 3.3a at every width; the 3.2a hidden-state frames are deleted. Received shares stay listed until they expire or are revoked. Flow 3 lost its hide branch; flow 4 lost "Hide from my list".
+- Sent and Received lists (4.1, 4.1d, and the 4.1a loading state) get a `List controls` row under the tabs:
+  - Status filter chips, single select: All, Active, Fetched, Not fetched, Expiring soon, Expired, Revoked, each with a count (no counts while loading). Both tabs show all seven; on Received, Fetched and Not fetched mean fetched by you.
+  - Sort select: Newest (default), Oldest, Expiring soonest, Status. Status order: Expiring soon, Active, Expired, Revoked.
+  - 768 and 1440: chips wrap to a second line if needed, Sort select ("Sort: Newest") on the right; opens a dropdown (4.1f).
+  - 360: chips in one horizontally scrolling row (clipped at the edge), then a result bar with the count ("12 sent shares") and a compact Sort select ("Newest") that opens a bottom sheet (4.1f).
+- 4.1e: empty state when a filter matches nothing, with a Clear filter button (360 shows the chip row scrolled to the selected chip).
+- Expired and revoked rows keep their Expired (neutral) and Revoked (danger) badges; the "Expires soon" badge now reads "Expiring soon" to match the filter.
+- Flow 4 adds "Filter or sort by status" between the Sent and Received tabs and opening a share. Flow 3 connectors were redrawn in place (same steps, labels and colours).
+- Frame IDs for existing frames are unchanged; the flow 3 rows below 3.2 and the whole flow 4 section moved up 1993 after removing 3.2a; flow 4 rows from 4.2 down moved down 2636 to fit 4.1e and 4.1f.
 
 ## Known gaps
 Loading and error states for share detail, connect, consent and the received view; dark mode.
