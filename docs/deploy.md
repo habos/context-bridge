@@ -47,6 +47,8 @@ Environment variables (set for Preview and Production separately, values differ)
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | yes | | separate Google OAuth clients for preview and production |
 | `MCP_RESOURCE_URL` | | yes | public URL of the MCP endpoint, ending in `/mcp` |
 | `AUTH_ISSUER_URL` | | yes | must equal the web app's `APP_URL` |
+| `SMTP_URL` | | yes | SMTP connection URL with credentials (any provider); required in production, the server refuses to start without it |
+| `MAIL_FROM` | | yes | sender of recipient notices, e.g. `context-bridge <no-reply@<domain>>`; set SPF, DKIM and DMARC for that domain |
 
 Preview URLs change per deploy, which Google OAuth redirect URIs and the OAuth resource URL cannot follow.
 Give each project a stable preview domain (**Settings > Domains**, assign e.g. `preview.<domain>` and
