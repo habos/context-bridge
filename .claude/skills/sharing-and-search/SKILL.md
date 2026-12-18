@@ -9,7 +9,7 @@ Sharing
 - Recipients who have no account yet get access once they sign in with that Google email.
 - Email notification contains sender name, title, share ID, an Open in context-bridge link, and a sample prompt to paste into the recipient's AI. Never the content.
 - Recipients get content through `find_shared_context` / `get_context`, or by downloading a .md file from the dashboard (authenticated, recipient-only, blocked after revoke or expiry). No download link or content in emails; no inline content preview in the dashboard. Recipients may hide a share from their list.
-- Record the first fetch per recipient (time only) and show it in the sender's share detail. Never notify the sender about fetches.
+- Record the first fetch per recipient (time only); an MCP fetch or a dashboard download both count and show it in the sender's share detail. Never notify the sender about fetches.
 - Revoke and expiry take effect immediately for every read path, including search results.
 
 Search
