@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { createApp } from '../src/app';
+
+const resourceUrl = 'https://mcp.test/mcp';
+const app = createApp({
+  resourceUrl,
+  issuerUrl: 'https://app.test',
+  verifier: {
+    async verify(token) {
+      if (token === 'read-only')
+        return { token, clientId: 'c1', scopes: ['read'], extra: { userId: 'u1' } };
+      return null;
+    },
+  },
+});
+
+async function connect(token: string) {
+  const client = new Client({ name: 'test', version: '0' });
+  const transport = new StreamableHTTPClientTransport(new URL(resourceUrl), {
+    fetch: async (input, init) => app.fetch(new Request(input, init)),
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  await client.connect(transport);
+  return client;
+}
+
+describe('MCP app', () => {
+  it('serves protected resource metadata', async () => {
+    const res = await app.request('/.well-known/oauth-protected-resource/mcp');
+    expect(await res.json()).toMatchObject({
+      resource: resourceUrl,
+      authorization_servers: ['https://app.test'],
+      scopes_supported: ['share', 'read', 'revoke'],
+    });
+  });
+
+  it('rejects requests without a valid token and points to the metadata', async () => {
+    const res = await app.request('/mcp', {
+      method: 'POST',
+      headers: { authorization: 'Bearer nope' },
+    });
+    expect(res.status).toBe(401);
+    expect(res.headers.get('www-authenticate')).toContain(
+      'resource_metadata="https://mcp.test/.well-known/oauth-protected-resource/mcp"',
+    );
+  });
+
+  it('lists the five tools with correct annotations', async () => {
+    const client = await connect('read-only');
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'find_shared_context',
+      'get_context',
+      'list_shares',
+      'revoke_share',
+      'share_context',
+    ]);
+    expect(tools.find((t) => t.name === 'revoke_share')?.annotations?.destructiveHint).toBe(true);
+    expect(tools.find((t) => t.name === 'get_context')?.annotations?.readOnlyHint).toBe(true);
+    expect(tools.find((t) => t.name === 'share_context')?.description).toMatch(/explicitly asked/);
+  });
+
+  it('enforces scopes on every call', async () => {
+    const client = await connect('read-only');
+    const res = await client.callTool({ name: 'revoke_share', arguments: { shareId: 'k7m2x9qa' } });
+    expect(res.isError).toBe(true);
+    expect(res.content).toEqual([
+      expect.objectContaining({ text: expect.stringContaining('"revoke" permission') }),
+    ]);
+  });
+
+  it('lets a tool with the right scope through the scope check', async () => {
+    const client = await connect('read-only');
+    const res = await client.callTool({ name: 'get_context', arguments: { shareId: 'k7m2x9qa' } });
+    expect(res.content).toEqual([
+      expect.objectContaining({ text: 'get_context is not available yet.' }),
+    ]);
+  });
+});

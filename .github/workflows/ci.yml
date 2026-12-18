@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: context_bridge
+          POSTGRES_PASSWORD: context_bridge
+          POSTGRES_DB: context_bridge
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U context_bridge" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://context_bridge:context_bridge@localhost:5432/context_bridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm test:integration
+      - name: Migrations are up to date with schema.ts
+        run: pnpm db:generate && git diff --exit-code packages/db/migrations
+      - run: pnpm audit --prod --audit-level high
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target web -t context-bridge-web .
+      - run: docker build --target mcp -t context-bridge-mcp .
+      - name: Smoke test the MCP image
+        run: |
+          docker run -d --name mcp -p 3001:3001 \
+            -e DATABASE_URL=postgres://unused@localhost/unused \
+            -e MCP_RESOURCE_URL=http://localhost:3001/mcp -e AUTH_ISSUER_URL=http://localhost:3000 \
+            context-bridge-mcp
+          for i in $(seq 1 20); do curl -fs localhost:3001/healthz && exit 0; sleep 1; done
+          docker logs mcp; exit 1

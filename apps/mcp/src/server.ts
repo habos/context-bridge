@@ -1,0 +1,115 @@
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import {
+  findSharedContextInput,
+  getContextInput,
+  hasScope,
+  listSharesInput,
+  revokeShareInput,
+  shareContextInput,
+  TOOL_SCOPES,
+  type ToolName,
+} from '@context-bridge/shared';
+import { grantedScopes } from './auth';
+
+export const SERVER_INFO = { name: 'context-bridge', version: '0.0.0' } as const;
+
+function errorResult(text: string): CallToolResult {
+  return { isError: true, content: [{ type: 'text', text }] };
+}
+
+/**
+ * Wraps a tool handler with the per-call scope check. Handlers are filled in by backend-mcp issues;
+ * until then each tool answers with a clear "not available yet" error the AI can relay.
+ */
+function guarded(tool: ToolName) {
+  return async (_args: unknown, extra: { authInfo?: Parameters<typeof grantedScopes>[0] }) => {
+    if (!hasScope(grantedScopes(extra.authInfo), tool)) {
+      return errorResult(
+        `This AI tool is not allowed to use ${tool}: it needs the "${TOOL_SCOPES[tool]}" permission. ` +
+          'The user can change permissions in the context-bridge dashboard under Connected AI tools.',
+      );
+    }
+    return errorResult(`${tool} is not available yet.`);
+  };
+}
+
+/** One server per request: the transport is stateless so it runs on serverless and containers. */
+export function createMcpServer(): McpServer {
+  const server = new McpServer(SERVER_INFO);
+
+  server.registerTool(
+    'share_context',
+    {
+      title: 'Share context',
+      description:
+        'Send a package of context to other people. Only call this when the user has explicitly asked to share. ' +
+        'Before calling, show the user the drafted markdown, the recipients and the expiry (default 30 days, at most 1 year) ' +
+        'and get an explicit yes; then call with confirmed: true. Use a Send/Edit confirmation card where the client supports one.',
+      inputSchema: shareContextInput,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
+    guarded('share_context'),
+  );
+
+  server.registerTool(
+    'find_shared_context',
+    {
+      title: 'Find shared context',
+      description:
+        'Search, in natural language, the context other people shared with the user (or the user shared). ' +
+        'Returns matches with share IDs, titles, sender and date; call get_context to load one.',
+      inputSchema: findSharedContextInput,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    guarded('find_shared_context'),
+  );
+
+  server.registerTool(
+    'get_context',
+    {
+      title: 'Get context',
+      description:
+        'Fetch the full markdown of one share by its share ID, to bring it into this conversation.',
+      inputSchema: getContextInput,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    guarded('get_context'),
+  );
+
+  server.registerTool(
+    'list_shares',
+    {
+      title: 'List shares',
+      description:
+        'List shares the user received or sent, filtered by status and sorted, with pagination.',
+      inputSchema: listSharesInput,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    guarded('list_shares'),
+  );
+
+  server.registerTool(
+    'revoke_share',
+    {
+      title: 'Revoke share',
+      description:
+        'Revoke a share the user sent, so no recipient can fetch it again. Only call when the user asks to revoke it.',
+      inputSchema: revokeShareInput,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    guarded('revoke_share'),
+  );
+
+  return server;
+}
