@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { mailerFromEnv } from './index';
 import { samplePrompt, shareNotice } from './share-notice';
 
 const base = {
@@ -40,5 +41,13 @@ describe('shareNotice', () => {
     expect(m.html).not.toContain('<b>');
     expect(m.html).toContain('&lt;img');
     expect(m.subject).not.toMatch(/[\r\n]/);
+  });
+});
+
+describe('mailerFromEnv', () => {
+  it('refuses to start in production without SMTP settings', () => {
+    expect(() => mailerFromEnv({ NODE_ENV: 'production' })).toThrow(/SMTP_URL/);
+    expect(() => mailerFromEnv({ NODE_ENV: 'production', SMTP_URL: 'smtp://x' })).toThrow();
+    expect(() => mailerFromEnv({ NODE_ENV: 'development' })).not.toThrow();
   });
 });

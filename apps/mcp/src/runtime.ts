@@ -16,7 +16,7 @@ export function buildApp(config: McpConfig = loadConfig()) {
     verifier: createDbVerifier(db, config.MCP_RESOURCE_URL),
     tools: {
       db,
-      mailer: mailerFromEnv(config),
+      mailer: mailerFromEnv({ ...config, NODE_ENV: process.env.NODE_ENV }),
       rateLimiter: postgresRateLimiter(db),
       appUrl: config.AUTH_ISSUER_URL,
     },

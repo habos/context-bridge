@@ -47,12 +47,20 @@ export function memoryMailer(): Mailer & { sent: MailMessage[] } {
   };
 }
 
-export function mailerFromEnv(env: { SMTP_URL?: string; MAIL_FROM?: string }): Mailer {
-  if (!env.SMTP_URL) {
+export function mailerFromEnv(env: {
+  SMTP_URL?: string | undefined;
+  MAIL_FROM?: string | undefined;
+  NODE_ENV?: string | undefined;
+}): Mailer {
+  if (!env.SMTP_URL || !env.MAIL_FROM) {
+    // Production must never skip notices quietly: refuse to start instead.
+    if (env.NODE_ENV === 'production') {
+      throw new Error('SMTP_URL and MAIL_FROM must be set in production.');
+    }
     log.warn('mail.no_smtp_configured', {});
     return logMailer();
   }
-  return smtpMailer(env.SMTP_URL, env.MAIL_FROM ?? 'context-bridge <no-reply@localhost>');
+  return smtpMailer(env.SMTP_URL, env.MAIL_FROM);
 }
 
 export * from './share-notice';

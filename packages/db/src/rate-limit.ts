@@ -20,6 +20,7 @@ export interface RateLimiter {
 export function postgresRateLimiter(db: Database, now: () => Date = () => new Date()): RateLimiter {
   return {
     async consume(key, { limit, windowSeconds, cost = 1 }) {
+      if (cost > limit) return false;
       const at = now().getTime();
       const windowStart = new Date(at - (at % (windowSeconds * 1000)));
       // One statement: insert or add, but only while the total stays within the limit.
