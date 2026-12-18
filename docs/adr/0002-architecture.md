@@ -23,6 +23,23 @@ Workspace packages export TypeScript source (no build step). Next.js transpiles 
 - `apps/mcp` is a resource server. It serves RFC 9728 protected resource metadata, answers 401 with `WWW-Authenticate: Bearer resource_metadata=...`, and resolves every bearer token through `verifyAccessToken` in `packages/db`. User identity comes only from the token.
 - Scopes `share`, `read`, `revoke` (`packages/shared/src/scopes.ts`) are checked on every tool call.
 
+### Authorization server endpoints (issue #4)
+
+Code: `apps/web/lib/oauth` (framework-free, Request to Response) wired by `apps/web/lib/oauth-server.ts`; data access in `packages/db/src/oauth.ts`.
+
+| Endpoint | Notes |
+| --- | --- |
+| `GET /.well-known/oauth-authorization-server` | RFC 8414. Advertises `client_id_metadata_document_supported` and `authorization_response_iss_parameter_supported`. |
+| `POST /oauth/register` | RFC 7591 dynamic registration (deprecated in MCP 2026-07-28 but used by most AI tools today). Every client is public (`token_endpoint_auth_method: none`). |
+| `GET /oauth/authorize` | PKCE S256 and `resource` equal to `MCP_RESOURCE_URL` required. Signed out: redirect to `/sign-in?callbackURL=<authorize URL>` (frontend, Figma 1.1). Signed in: redirect to `/oauth/consent` with the same query. |
+| `POST /oauth/authorize` | The consent form (Figma 1.4): original params as hidden fields, `decision=allow\|deny`, one `granted_scope` per ticked box. Same-origin only. Creates or updates the user's one live grant for that client, then redirects with `code`, `state` and `iss`. |
+| `POST /oauth/token` | `authorization_code` and `refresh_token`. Codes live 5 minutes and work once; a replayed code revokes the grant's tokens. Access tokens 1 hour; refresh tokens 30 days and rotate; reuse of a rotated refresh token revokes the grant's tokens. |
+| `POST /oauth/revoke` | RFC 7009. Revoking a refresh token also revokes the grant's access tokens. |
+
+- Client ID Metadata Documents: a `client_id` that is an https URL is fetched on every authorize request (https, port 443, public IPs only checked at connect time, no redirects, 5 s, 5 KB) and its `client_id` must equal the URL. The consent screen shows its host.
+- Redirect URIs: https, http on loopback, or a native app scheme; exact match, except the port of a loopback IP literal (OAuth 2.1 section 8.4.2).
+- Scopes live on the grant, so changing them in the dashboard applies to live tokens at once.
+
 ## MCP transport
 
 Streamable HTTP via the SDK's web-standard transport, stateless (a new server per request, JSON responses). It runs unchanged on Node, serverless functions and containers.

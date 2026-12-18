@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { oauthGrants, oauthTokens } from '../schema';
 import type { Database } from './client';
@@ -8,8 +8,15 @@ export function newOpaqueToken(): string {
   return randomBytes(32).toString('base64url');
 }
 
+/**
+ * Lookup hash for an opaque token (access, refresh or authorization code). These are 256-bit
+ * random values, not passwords, so a fast hash is right: there is nothing to brute-force. HMAC with
+ * a fixed label keeps these hashes apart from any other SHA-256 use.
+ */
+const TOKEN_HASH_LABEL = 'context-bridge/oauth-token/v1';
+
 export function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
+  return createHmac('sha256', TOKEN_HASH_LABEL).update(token).digest('hex');
 }
 
 export interface VerifiedAccessToken {

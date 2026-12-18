@@ -19,5 +19,6 @@ export const E2E_ENV = {
   BETTER_AUTH_SECRET: 'e2e-only-secret-not-used-anywhere-else-0123456789',
   GOOGLE_CLIENT_ID: 'e2e-google-client-id',
   GOOGLE_CLIENT_SECRET: 'e2e-google-client-secret',
+  MCP_RESOURCE_URL: 'http://localhost:3101/mcp',
   NEXT_TELEMETRY_DISABLED: '1',
 } as const;
