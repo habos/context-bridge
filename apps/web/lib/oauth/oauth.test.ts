@@ -133,7 +133,15 @@ describe('client ID metadata documents', () => {
     ]) {
       expect(isPublicAddress(ip, 4)).toBe(false);
     }
-    for (const ip of ['::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1']) {
+    for (const ip of [
+      '::1',
+      'fd00::1',
+      'fe80::1',
+      '::ffff:127.0.0.1',
+      '::127.0.0.1',
+      '2002:7f00:1::',
+      '2001:0:4136::1',
+    ]) {
       expect(isPublicAddress(ip, 6)).toBe(false);
     }
     expect(isPublicAddress('8.8.8.8', 4)).toBe(true);

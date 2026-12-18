@@ -2,6 +2,8 @@
  * PLACEHOLDER consent screen so the OAuth flow works end to end. The frontend role replaces the
  * markup with Figma 1.4 and 1.4a (issue #6); keep the data contract:
  * - `loadConsentRequest` validates the query string and returns the client and requested scopes,
+ * - always show `redirect` (where the code goes); when `client.verified` is false, label the
+ *   client name as unverified, because a registering app can call itself anything,
  * - the form POSTs `hiddenFields`, `decision=allow|deny` and one `granted_scope` per ticked box
  *   to `action` (/oauth/authorize).
  */
@@ -41,8 +43,14 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
     <main className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-6">
       <h1 className="type-heading">
         Allow {consent.client.name}
-        {consent.client.host ? ` (${consent.client.host})` : ''} to use context-bridge?
+        {consent.client.verified ? ` (${consent.client.host})` : ' (unverified name)'} to use
+        context-bridge?
       </h1>
+      <p className="type-body text-text-secondary">
+        {consent.redirect.kind === 'website'
+          ? `You will be sent back to ${consent.redirect.host}. Only allow this if you started connecting an AI tool there.`
+          : 'You will be sent back to an app on this device.'}
+      </p>
       <form method="post" action={consent.action} className="flex flex-col gap-3">
         {Object.entries(consent.hiddenFields).map(([k, v]) => (
           <input key={k} type="hidden" name={k} value={v} />

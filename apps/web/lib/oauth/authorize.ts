@@ -290,11 +290,37 @@ export async function loadConsentRequest(deps: OAuthDeps, query: URLSearchParams
     };
   }
   const r = parsed.request;
+  const redirect = describeRedirect(r.redirectUri);
   return {
     ok: true as const,
     action: AUTHORIZE_PATH,
-    client: { name: r.client.name, host: r.client.host, kind: r.client.kind },
+    client: {
+      name: r.client.name,
+      host: r.client.host,
+      kind: r.client.kind,
+      /**
+       * True only when the name comes from a metadata document on the same host the code is sent
+       * to. Otherwise the screen must label the name as unverified (a DCR client can call itself
+       * anything) and lead with `redirect`.
+       */
+      verified: r.client.kind === 'metadata_document' && redirect.host === r.client.host,
+    },
+    /** Where the authorization code goes. Always shown on the consent screen. */
+    redirect,
     requestedScopes: r.requestedScopes,
     hiddenFields: r.params,
   };
+}
+
+/**
+ * Describe where an authorization code would be sent, for the consent screen. Loopback and
+ * private-use schemes reach an app on the user's own device; anything else is a website host.
+ */
+export function describeRedirect(redirectUri: string): {
+  kind: 'website' | 'this_device';
+  host: string | null;
+} {
+  const u = new URL(redirectUri);
+  if (u.protocol === 'https:') return { kind: 'website', host: u.host };
+  return { kind: 'this_device', host: null };
 }

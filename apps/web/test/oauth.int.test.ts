@@ -241,7 +241,8 @@ describe('OAuth 2.1 authorization server', () => {
     expect(screen).toMatchObject({
       ok: true,
       action: '/oauth/authorize',
-      client: { name: 'Test AI', kind: 'dynamic', host: null },
+      client: { name: 'Test AI', kind: 'dynamic', host: null, verified: false },
+      redirect: { kind: 'website', host: 'client.example' },
       requestedScopes: ['share', 'read', 'revoke'],
     });
   });
@@ -485,11 +486,25 @@ describe('OAuth 2.1 authorization server', () => {
     );
     expect(screen).toMatchObject({
       ok: true,
-      client: { name: 'Tool', host: 'tool.example', kind: 'metadata_document' },
+      // The code goes to client.example, not tool.example, so the name is not verified.
+      client: { name: 'Tool', host: 'tool.example', kind: 'metadata_document', verified: false },
+      redirect: { kind: 'website', host: 'client.example' },
     });
 
     const t = await exchange(clientId, await getCode(clientId, challenge), verifier);
     expect(t.res.status).toBe(200);
+
+    // Same host for the document and the redirect: the name is verified.
+    const same = 'https://client.example/oauth/client.json';
+    metadataDocs.set(same, { client_id: same, client_name: 'Client', redirect_uris: [REDIRECT] });
+    const sameScreen = await loadConsentRequest(
+      deps,
+      new URLSearchParams(authorizeParams(same, challenge)),
+    );
+    expect(sameScreen).toMatchObject({
+      ok: true,
+      client: { verified: true, host: 'client.example' },
+    });
 
     // A document whose client_id does not match its URL is refused.
     const fake = 'https://tool.example/oauth/fake.json';

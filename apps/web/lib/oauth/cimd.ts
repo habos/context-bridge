@@ -104,6 +104,9 @@ for (const [net, prefix] of [
 for (const [net, prefix] of [
   ['::', 128],
   ['::1', 128],
+  ['::', 96], // IPv4-compatible (deprecated), e.g. ::127.0.0.1
+  ['2001::', 32], // Teredo
+  ['2002::', 16], // 6to4
   // IPv4-mapped addresses (::ffff:a.b.c.d) are matched by the IPv4 rules above.
   ['64:ff9b::', 96],
   ['100::', 64],
@@ -150,6 +153,11 @@ export const fetchClientMetadataDocument: ClientMetadataFetcher = (url) =>
           res.resume();
           return reject(new ClientMetadataError('Client metadata could not be fetched.'));
         }
+        const type = (res.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
+        if (type !== 'application/json' && !type.endsWith('+json')) {
+          res.resume();
+          return reject(new ClientMetadataError('Client metadata is not served as JSON.'));
+        }
         let size = 0;
         const chunks: Buffer[] = [];
         res.on('data', (chunk: Buffer) => {
@@ -172,6 +180,13 @@ export const fetchClientMetadataDocument: ClientMetadataFetcher = (url) =>
         );
       },
     );
+    // `timeout` above is an idle timeout only; this caps the whole request, so a server that
+    // drips one byte at a time cannot hold the connection open.
+    const deadline = setTimeout(
+      () => req.destroy(new ClientMetadataError('Client metadata timed out.')),
+      TIMEOUT_MS,
+    );
+    req.on('close', () => clearTimeout(deadline));
     req.on('timeout', () => req.destroy(new ClientMetadataError('Client metadata timed out.')));
     req.on('error', (err) =>
       reject(
