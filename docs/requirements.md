@@ -13,8 +13,9 @@ Decided with Harry on 2026-12-17.
 | Fetch status | Senders see per-recipient fetched status and date in the dashboard only. A fetch through the AI or a dashboard download both count as fetched. No notification is sent when a share is fetched. |
 | Expiry | Every share expires after 30 days by default; the sender can choose any date up to 1 year. No share lasts longer than 1 year. |
 | Tool permissions | OAuth scopes `share`, `read` and `revoke`. On the consent screen the user picks scopes per connected tool, so a tool can be read-only. Scopes can be changed or the tool disconnected from the dashboard. |
-| Received shares | Recipients get two options: fetch through their AI with the sample prompt, or download the share as a .md file from the dashboard. Download is dashboard only, never in the email. The dashboard shows metadata, the prompt and a Download button, not an inline content preview. Recipients can hide a share from their list. |
+| Received shares | Recipients get two options: fetch through their AI with the sample prompt, or download the share as a .md file from the dashboard. Download is dashboard only, never in the email. The dashboard shows metadata, the prompt and a Download button, not an inline content preview. Received shares stay in the list until they expire or are revoked; there is no hide. |
 | Export | Instant download of a zip from account settings: sent and received shares as markdown plus JSON metadata. Never emailed. |
+| Share lists | Sent and Received lists can be sorted and filtered by status (Active, Fetched, Not fetched, Expiring soon, Expired, Revoked), plus sort by date. |
 | Notification | Email to the recipient with sender, title, share ID and an "Open in context-bridge" button. Recipients without an account are invited to sign up with Google and connect a tool. It includes a sample prompt to paste into their AI, e.g. "Get the context Sam Rivera shared with me about the Q3 launch (share ID ab12cd)". Never the content. |
 | Search | Full-text plus pgvector embeddings from day one. |
 | Stack | TypeScript, Next.js, Postgres with pgvector. |
