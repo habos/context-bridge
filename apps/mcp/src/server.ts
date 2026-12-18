@@ -13,6 +13,7 @@ import {
 } from '@context-bridge/shared';
 import { grantedScopes, userIdOf } from './auth';
 import type { ToolDeps } from './tools/deps';
+import { getContext, listShares, revokeShare } from './tools/read-tools';
 import { shareContext } from './tools/share-context';
 
 function clientNameOf(auth: NonNullable<AuthExtra['authInfo']>): string | null {
@@ -99,7 +100,7 @@ export function createMcpServer(deps: ToolDeps): McpServer {
       inputSchema: getContextInput,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    guarded('get_context'),
+    guarded('get_context', (args, auth) => getContext(deps, userIdOf(auth), args)),
   );
 
   server.registerTool(
@@ -111,7 +112,7 @@ export function createMcpServer(deps: ToolDeps): McpServer {
       inputSchema: listSharesInput,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    guarded('list_shares'),
+    guarded('list_shares', (args, auth) => listShares(deps, userIdOf(auth), args)),
   );
 
   server.registerTool(
@@ -128,7 +129,7 @@ export function createMcpServer(deps: ToolDeps): McpServer {
         openWorldHint: false,
       },
     },
-    guarded('revoke_share'),
+    guarded('revoke_share', (args, auth) => revokeShare(deps, userIdOf(auth), args)),
   );
 
   return server;
