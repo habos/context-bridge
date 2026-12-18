@@ -3,7 +3,7 @@
 #   docker build --target mcp -t context-bridge-mcp .
 # Both run on plain Node.js on any container host; config comes from environment variables.
 
-FROM node:22-slim AS base
+FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /repo
@@ -14,13 +14,14 @@ COPY apps/web/package.json apps/web/
 COPY apps/mcp/package.json apps/mcp/
 COPY packages/db/package.json packages/db/
 COPY packages/shared/package.json packages/shared/
+COPY packages/testing/package.json packages/testing/
 RUN pnpm install --frozen-lockfile
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @context-bridge/web build && pnpm --filter @context-bridge/mcp build
 RUN pnpm --filter @context-bridge/mcp deploy --prod --legacy /out/mcp
 
-FROM node:22-slim AS web
+FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS web
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
 COPY --from=build /repo/apps/web/.next/standalone ./
@@ -29,7 +30,7 @@ USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
 
-FROM node:22-slim AS mcp
+FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS mcp
 ENV NODE_ENV=production PORT=3001
 WORKDIR /app
 COPY --from=build /out/mcp ./

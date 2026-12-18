@@ -7,8 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { createDb, schema, verifyAccessToken } from '@context-bridge/db';
-import { runMigrations } from '../../../packages/db/src/migrate';
+import { schema, verifyAccessToken, type Database } from '@context-bridge/db';
+import { createTestDatabase, type TestDatabase } from '@context-bridge/testing';
 import {
   handleAuthorize,
   handleConsentDecision,
@@ -22,43 +22,40 @@ import {
 import { createApp } from '../../mcp/src/app';
 import { createDbVerifier } from '../../mcp/src/verifier';
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error('Integration tests need DATABASE_URL (see .env.example)');
-
 const ISSUER = 'https://app.test';
 const RESOURCE = 'https://mcp.test/mcp';
 const REDIRECT = 'https://client.example/callback';
-const { db, pool } = createDb(url, { max: 4 });
 
+let t: TestDatabase;
+let db: Database;
+let deps: OAuthDeps;
+let mcp: ReturnType<typeof createApp>;
 let signedIn: string | null = 'u1';
 const metadataDocs = new Map<string, unknown>();
-const deps: OAuthDeps = {
-  db,
-  config: oauthConfig(`${ISSUER}/`, RESOURCE),
-  getUserId: async () => signedIn,
-  fetchClientMetadata: async (u) => {
-    if (!metadataDocs.has(u.href)) throw new Error('not found');
-    return metadataDocs.get(u.href);
-  },
-};
-
-const mcp = createApp({
-  resourceUrl: RESOURCE,
-  issuerUrl: ISSUER,
-  verifier: createDbVerifier(db, RESOURCE),
-});
 
 beforeAll(async () => {
-  await pool.query(
-    'drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;',
-  );
-  await runMigrations(url);
+  t = await createTestDatabase();
+  db = t.db;
+  deps = {
+    db,
+    config: oauthConfig(`${ISSUER}/`, RESOURCE),
+    getUserId: async () => signedIn,
+    fetchClientMetadata: async (u) => {
+      if (!metadataDocs.has(u.href)) throw new Error('not found');
+      return metadataDocs.get(u.href);
+    },
+  };
+  mcp = createApp({
+    resourceUrl: RESOURCE,
+    issuerUrl: ISSUER,
+    verifier: createDbVerifier(db, RESOURCE),
+  });
   await db.insert(schema.users).values([
     { id: 'u1', name: 'Sam Rivera', email: 'sam@example.com' },
     { id: 'u2', name: 'Alex Kim', email: 'alex@example.com' },
   ]);
 });
-afterAll(() => pool.end());
+afterAll(() => t.drop());
 
 // ---------------------------------------------------------------------------
 

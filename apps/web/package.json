@@ -7,7 +7,8 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start --port 3000",
-    "typecheck": "next typegen && tsc -p tsconfig.json"
+    "typecheck": "next typegen && tsc -p tsconfig.json",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@context-bridge/db": "workspace:*",
@@ -22,10 +23,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@context-bridge/testing": "workspace:*",
+    "@playwright/test": "1.63.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "pg": "^8.23.1",
     "drizzle-orm": "^0.45.4",
     "tailwindcss": "^4.3.5"
   }

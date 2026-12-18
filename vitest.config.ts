@@ -7,14 +7,17 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['{apps,packages}/*/{src,test,lib}/**/*.test.ts'],
-          exclude: ['**/*.int.test.ts', '**/node_modules/**'],
+          exclude: ['**/*.int.test.ts', '**/node_modules/**', 'apps/web/e2e/**'],
         },
       },
       {
         test: {
           name: 'integration',
           include: ['{apps,packages}/*/test/**/*.int.test.ts'],
-          fileParallelism: false,
+          // Migrates a template database once; each file then gets its own copy (packages/testing).
+          globalSetup: ['packages/testing/src/global-setup.ts'],
+          testTimeout: 15_000,
+          hookTimeout: 30_000,
         },
       },
     ],
