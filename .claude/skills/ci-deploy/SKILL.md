@@ -5,6 +5,6 @@ description: CI pipeline and deployment rules for context-bridge. Use when editi
 # CI and deploy
 
 - GitHub Actions on every PR: install, lint, typecheck, unit and integration tests (Postgres service with pgvector), Docker build.
-- Preview deploys per PR on Vercel; production deploys only from `main` after Harry merges.
+- Preview deploys per PR on Vercel; production deploys only from `main`, and only with Harry's explicit go-ahead (merging to `main` must not deploy to production on its own).
 - Database migrations run as a separate, explicit step before a production deploy.
 - Production deploys and production data changes need Harry's explicit go-ahead.
