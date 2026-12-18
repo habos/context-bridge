@@ -3,7 +3,7 @@
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
 - User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; 18 Dec 2026: hide step removed from flows 3 and 4, "Filter or sort by status" added to flow 4; every step with a screen names its frame)
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Foundations v4.1: code syntax and code mapping"; screens unchanged since "Screens v4: status sort, no hide")
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.2: consent client identity, scope edits apply right away")
   - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
 
 ## Breakpoints
@@ -46,6 +46,7 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 | 1.3b Connect steps for each tool (content for step 3 of 1.3) | 19:1130 | – | – |
 | 1.4 OAuth consent | 18:633 | 18:691 | 18:749 |
 | 1.4a OAuth consent nothing selected | 18:807 | 18:862 | 18:917 |
+| 1.4b OAuth consent unverified tool (self-registered name, loopback or native redirect) | 33:4687 | 33:4728 | 33:4769 |
 | 2.1 Share review in AI chat (rich card) | 20:970 | – | 20:1077 |
 | 2.1a Share review text fallback | 20:1192 | – | 20:1226 |
 | 2.2 Share sent confirmation | 20:1270 | – | 20:1345 |
@@ -66,7 +67,7 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 | 4.4 Account settings | 25:4088 | 25:4173 | 25:4252 |
 | 4.4a Delete account dialog | 25:4335 | 25:4445 | 25:4546 |
 
-75 frames in total.
+78 frames in total.
 
 ## What v2 changed
 - Mobile first at 360, 768 and 1440 for every dashboard screen.
@@ -98,6 +99,13 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 - Expired and revoked rows keep their Expired (neutral) and Revoked (danger) badges; the "Expires soon" badge now reads "Expiring soon" to match the filter.
 - Flow 4 adds "Filter or sort by status" between the Sent and Received tabs and opening a share. Flow 3 connectors were redrawn in place (same steps, labels and colours).
 - Frame IDs for existing frames are unchanged; the flow 3 rows below 3.2 and the whole flow 4 section moved up 1993 after removing 3.2a; flow 4 rows from 4.2 down moved down 2636 to fit 4.1e and 4.1f.
+
+## What v4.2 changed (18 Dec 2026, from backend PR #21 and the security review)
+- 1.4, 1.4a and 1.4b: a `Client identity` block sits under the title. It shows the tool name with its host for tools that registered with a metadata URL, e.g. "Claude (claude.ai)", then "Will return to <redirect host>", or "Will return to an app on this device" for loopback and native-scheme redirects. It replaces the old footer line "Client: Claude · redirects to claude.ai".
+- The return line follows `redirect.kind` from #21, independent of verification: `website` shows "Will return to <host>", `this_device` shows "Will return to an app on this device". The "Unverified name" badge and banner follow `client.verified` (plus the host-mismatch rule). So a DCR client with a website redirect shows "Will return to <host>" with the badge and banner; 1.4b illustrates the `this_device` case.
+- 1.4b (new): when a tool registered itself (DCR), the title quotes its name ("“Claude” wants to access…"), the name gets a Warning badge "Unverified name", and a Warning banner says "Check this is the tool you are connecting". The same badge and banner show when a verified tool's return host differs from its own domain.
+- 4.3 edit scopes: scopes live on the grant, so edits take effect at once. Helper copy: "Pick at least one. Changes apply right away, and ChatGPT doesn’t need to reconnect."
+- Flows 2 to 4 moved down 1184 to fit the 1.4b row; other frame IDs are unchanged.
 
 ## Known gaps
 Loading and error states for share detail, connect, consent and the received view; dark mode.
