@@ -2,12 +2,13 @@ import 'server-only';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
-import { createDb, schema } from '@context-bridge/db';
+import { schema } from '@context-bridge/db';
+import { getDb } from './db';
 import { env } from './env';
 
 function build() {
   const e = env();
-  const { db } = createDb(e.DATABASE_URL);
+  const db = getDb();
   return betterAuth({
     baseURL: e.APP_URL,
     secret: e.BETTER_AUTH_SECRET,

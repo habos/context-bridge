@@ -8,6 +8,8 @@ const schema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32),
   GOOGLE_CLIENT_ID: z.string().min(1),
   GOOGLE_CLIENT_SECRET: z.string().min(1),
+  /** Public URL of the MCP endpoint. Access tokens are issued only for this resource (RFC 8707). */
+  MCP_RESOURCE_URL: z.url(),
 });
 
 let cached: z.infer<typeof schema> | undefined;
