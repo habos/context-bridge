@@ -35,6 +35,9 @@ importers:
       '@context-bridge/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@context-bridge/mail':
+        specifier: workspace:*
+        version: link:../../packages/mail
       '@context-bridge/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -50,6 +53,9 @@ importers:
       hono:
         specifier: ^4.13.27
         version: 4.13.27
+      nodemailer:
+        specifier: ^8.0.11
+        version: 8.0.11
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -57,6 +63,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@context-bridge/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.16)(typescript@6.0.3)
@@ -97,6 +106,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@context-bridge/mail':
+        specifier: workspace:*
+        version: link:../../packages/mail
       '@context-bridge/testing':
         specifier: workspace:*
         version: link:../../packages/testing
@@ -130,6 +142,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@context-bridge/shared':
+        specifier: workspace:*
+        version: link:../shared
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1)
@@ -146,6 +161,19 @@ importers:
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
+
+  packages/mail:
+    dependencies:
+      '@context-bridge/shared':
+        specifier: workspace:*
+        version: link:../shared
+      nodemailer:
+        specifier: ^8.0.11
+        version: 8.0.11
+    devDependencies:
+      '@types/nodemailer':
+        specifier: ^8.0.2
+        version: 8.0.2
 
   packages/shared:
     dependencies:
@@ -1597,6 +1625,9 @@ packages:
   '@types/node@22.20.8':
     resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
 
+  '@types/nodemailer@8.0.2':
+    resolution: {integrity: sha512-c7M5ox8p0nEOfbJ2E9Qcmt8/QCu/VzsiAhzBiZbvky2PhKZDHpKB3sQHBM5MEZNkCfBOaS6S9//AGPRTNB7IaA==}
+
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
 
@@ -2488,6 +2519,10 @@ packages:
         optional: true
       sass:
         optional: true
+
+  nodemailer@8.0.11:
+    resolution: {integrity: sha512-nrO/pDAUKl+wXX+lx16tDLbnm0fW6sK/x8mgohaCpg+CdCEl482bD4tCuAZk2DyliruiNTIZxRCoWkDqJEnAiA==}
+    engines: {node: '>=6.0.0'}
 
   object-assign@4.1.1:
     resolution: {integrity: sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==}
@@ -3950,6 +3985,10 @@ snapshots:
     dependencies:
       undici-types: 6.21.0
 
+  '@types/nodemailer@8.0.2':
+    dependencies:
+      '@types/node': 22.20.8
+
   '@types/pg@8.23.1':
     dependencies:
       '@types/node': 22.20.8
@@ -4820,6 +4859,8 @@ snapshots:
       - '@next/safe-image-optimization-wasm32'
       - '@types/node'
       - babel-plugin-macros
+
+  nodemailer@8.0.11: {}
 
   object-assign@4.1.1: {}
 

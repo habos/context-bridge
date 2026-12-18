@@ -7,6 +7,10 @@ const env = z.object({
   /** OAuth issuer: the web app, which hosts the authorization server and Google sign-in. */
   AUTH_ISSUER_URL: z.url(),
   DATABASE_URL: z.string().min(1),
+  /** SMTP connection URL for recipient notices. Unset: notices are skipped (development only). */
+  SMTP_URL: z.string().optional(),
+  /** From address of notices, e.g. "context-bridge <no-reply@example.com>". */
+  MAIL_FROM: z.string().optional(),
 });
 
 export type McpConfig = z.infer<typeof env>;

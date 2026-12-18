@@ -52,6 +52,13 @@ Streamable HTTP via the SDK's web-standard transport, stateless (a new server pe
 - Expiry rules live in `packages/shared/src/expiry.ts` and are enforced server-side as well as in the database.
 - The embedding provider sits behind an interface (to be added with search). Changing dimensions needs an ADR, a migration and a backfill.
 
+## Sharing (issue #7)
+
+- `share_context` (apps/mcp/src/tools/share-context.ts) requires the `share` scope and `confirmed: true`. It resolves the expiry server-side, lower-cases and de-duplicates recipients, and writes the entry, share, recipients and a `share.created` audit event in one transaction (`packages/db/src/shares.ts`). Recipients with an account are linked by user id.
+- Email goes through the `Mailer` interface in `packages/mail`. The default is SMTP via `SMTP_URL`, so any provider works; without it, notices are skipped with a warning (development only). The notice (`share-notice.ts`) holds the sender, title, share ID, `APP_URL/received/<shareId>`, a sample prompt and, for addresses with no account, a sign-up invite. It never holds content. Each recipient gets their own email, sent after the share commits. A failed send leaves the share in place, `notified_at` stays null, and the tool tells the sender who to tell.
+- Rate limits use the `RateLimiter` interface, with a Postgres fixed-window default (`rate_limits` table): 30 shares an hour and 200 recipients a day per sender.
+- Tool handler errors are logged by error name only and answered with a generic message, because arguments carry content.
+
 ## Privacy guard rails in code
 
 - `log` in `packages/shared` takes metadata only and redacts content-like keys; ESLint forbids `console`.

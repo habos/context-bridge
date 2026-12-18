@@ -8,6 +8,8 @@ import {
   check,
   customType,
   index,
+  integer,
+  primaryKey,
   jsonb,
   pgTable,
   text,
@@ -270,4 +272,18 @@ export const auditEvents = pgTable(
     index('audit_events_share_idx').on(t.sharePk),
     index('audit_events_actor_idx').on(t.actorId),
   ],
+);
+
+/**
+ * Fixed-window counters behind the RateLimiter interface (packages/db/src/rate-limit.ts).
+ * Keys hold ids and limit names only, never emails or content.
+ */
+export const rateLimits = pgTable(
+  'rate_limits',
+  {
+    key: text('key').notNull(),
+    windowStart: ts('window_start').notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
 );

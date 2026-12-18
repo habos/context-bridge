@@ -9,8 +9,16 @@ import {
   shareContextInput,
   TOOL_SCOPES,
   type ToolName,
+  log,
 } from '@context-bridge/shared';
-import { grantedScopes } from './auth';
+import { grantedScopes, userIdOf } from './auth';
+import type { ToolDeps } from './tools/deps';
+import { shareContext } from './tools/share-context';
+
+function clientNameOf(auth: NonNullable<AuthExtra['authInfo']>): string | null {
+  const name = auth.extra?.clientName;
+  return typeof name === 'string' ? name : null;
+}
 
 export const SERVER_INFO = { name: 'context-bridge', version: '0.0.0' } as const;
 
@@ -22,20 +30,30 @@ function errorResult(text: string): CallToolResult {
  * Wraps a tool handler with the per-call scope check. Handlers are filled in by backend-mcp issues;
  * until then each tool answers with a clear "not available yet" error the AI can relay.
  */
-function guarded(tool: ToolName) {
-  return async (_args: unknown, extra: { authInfo?: Parameters<typeof grantedScopes>[0] }) => {
-    if (!hasScope(grantedScopes(extra.authInfo), tool)) {
+type AuthExtra = { authInfo?: Parameters<typeof grantedScopes>[0] };
+type Handler<A> = (args: A, auth: NonNullable<AuthExtra['authInfo']>) => Promise<CallToolResult>;
+
+function guarded<A>(tool: ToolName, handler?: Handler<A>) {
+  return async (args: A, extra: AuthExtra): Promise<CallToolResult> => {
+    if (!extra.authInfo || !hasScope(grantedScopes(extra.authInfo), tool)) {
       return errorResult(
         `This AI tool is not allowed to use ${tool}: it needs the "${TOOL_SCOPES[tool]}" permission. ` +
           'The user can change permissions in the context-bridge dashboard under Connected AI tools.',
       );
     }
-    return errorResult(`${tool} is not available yet.`);
+    if (!handler) return errorResult(`${tool} is not available yet.`);
+    try {
+      return await handler(args, extra.authInfo);
+    } catch (err) {
+      // Never echo the error: it could carry arguments, and arguments carry content.
+      log.error('mcp.tool_failed', { tool, error: err instanceof Error ? err.name : 'unknown' });
+      return errorResult(`${tool} failed because of a problem on our side. Try again in a moment.`);
+    }
   };
 }
 
 /** One server per request: the transport is stateless so it runs on serverless and containers. */
-export function createMcpServer(): McpServer {
+export function createMcpServer(deps: ToolDeps): McpServer {
   const server = new McpServer(SERVER_INFO);
 
   server.registerTool(
@@ -54,7 +72,9 @@ export function createMcpServer(): McpServer {
         openWorldHint: true,
       },
     },
-    guarded('share_context'),
+    guarded('share_context', (args, auth) =>
+      shareContext(deps, { userId: userIdOf(auth), clientName: clientNameOf(auth) }, args),
+    ),
   );
 
   server.registerTool(

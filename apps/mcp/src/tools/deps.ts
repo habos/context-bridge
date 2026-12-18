@@ -1,0 +1,12 @@
+import type { Database, RateLimiter } from '@context-bridge/db';
+import type { Mailer } from '@context-bridge/mail';
+
+/** What tool handlers need besides the caller's identity, which always comes from the token. */
+export interface ToolDeps {
+  db: Database;
+  mailer: Mailer;
+  rateLimiter: RateLimiter;
+  /** Public URL of the web app (the OAuth issuer), for links in emails. */
+  appUrl: string;
+  now?: () => Date;
+}
