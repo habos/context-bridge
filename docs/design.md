@@ -3,7 +3,7 @@
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
 - User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; 18 Dec 2026: hide step removed from flows 3 and 4, "Filter or sort by status" added to flow 4; every step with a screen names its frame)
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4: status sort, no hide")
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Foundations v4.1: code syntax and code mapping"; screens unchanged since "Screens v4: status sort, no hide")
   - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
 
 ## Breakpoints
@@ -16,6 +16,21 @@ Mobile first. Every dashboard screen exists at 360 (base styles), 768 (`md:`) an
 
 ## Foundations
 Variables for colour (neutral plus indigo accent), spacing, radius and type; text styles in Inter and JetBrains Mono.
+
+### Code mapping (one to one with `apps/web/app/globals.css`, ADR 0002)
+Every Figma variable has its Web code syntax set, so Dev Mode shows the CSS variable. The `Code mapping` section on the Foundations page documents the same table.
+
+| Figma | CSS / Tailwind |
+| --- | --- |
+| Color `group/name`, e.g. `bg/canvas` | `var(--color-bg-canvas)`, utilities `bg-bg-canvas`, `text-text-primary`, `border-border-default` |
+| `space/N` (`space/0-5` = 0.5) | `calc(var(--spacing) * N)`, i.e. Tailwind `p-N`, `gap-N` (4 px steps) |
+| `radius/sm`, `md`, `lg`, `full` | `var(--radius-*)`, `rounded-*` |
+| `size/<style>`, `line-height/<style>` | `var(--text-<style>)`, `var(--text-<style>--line-height)` |
+| `font/sans`, `font/mono` | `var(--font-sans)`, `var(--font-mono)` |
+| Text styles Display, Heading, Title, Subtitle, Body, Body strong, Small, Small strong, Mono | `type-display`, `type-heading`, `type-title`, `type-subtitle`, `type-body`, `type-body-strong`, `type-small`, `type-small-strong`, `type-mono` |
+| Frames `/ 360`, `/ 768`, `/ 1440` | base styles, `md:`, `xl:` (1280 and up) |
+
+Tokens change in Figma first (ui-ux), then in `globals.css`. Checked 18 Dec 2026: all 57 variable values and 9 text styles match the code.
 
 Components: button, Google button, input, tab, nav item, nav sidebar, avatar, logo, card, table row, badge, banner, copy field, tool option, dialog, icons, plus (new in v2) checkbox, chip, top nav link, top bar (mobile, tablet), bottom nav item, bottom nav, share list item, recipient row, and icons eye-off, pencil, external-link, calendar, refresh, menu; plus (new in v4) sort select (Default and Compact), menu option (Default and Selected), and icons chevron-down and arrow-up-down.
 
