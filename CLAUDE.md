@@ -25,8 +25,14 @@ context-bridge lets a user deliberately share a package of context with another 
 - Harry approves and merges every PR. Agents never merge, force-push to `main`, or change branch protection.
 - Follow `.claude/skills/pr-workflow/SKILL.md` for commits, PRs and the definition of done.
 
-## Commands (fill in as code lands)
-- `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm db:migrate`.
+## Commands
+- `pnpm install`; copy `.env.example` to `.env` and fill it in.
+- `docker compose up -d db` starts Postgres 17 with pgvector; `pnpm db:migrate` applies migrations.
+- `pnpm dev` runs web (3000) and mcp (3001).
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` (unit), `pnpm test:integration` (needs `DATABASE_URL`).
+- `pnpm db:generate` after changing `packages/db/schema.ts`; commit the SQL.
+- `docker build --target web .` and `docker build --target mcp .` build the images.
+- Architecture: `docs/adr/0002-architecture.md`.
 
 ## Hard rules
 - Context content never goes into emails, logs, analytics or error reports.

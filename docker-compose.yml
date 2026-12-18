@@ -1,0 +1,12 @@
+# Local development database. `docker compose up -d db`, then `pnpm db:migrate`.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: context_bridge
+      POSTGRES_PASSWORD: context_bridge
+      POSTGRES_DB: context_bridge
+    ports: ['5432:5432']
+    volumes: [db:/var/lib/postgresql/data]
+volumes:
+  db:

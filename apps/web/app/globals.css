@@ -1,0 +1,125 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens, one to one with the Figma Foundations variables
+ * (https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB). Figma variable `group/name` maps to
+ * `--<kind>-group-name`, and each Figma variable's Web code syntax shows the CSS variable below.
+ * Change tokens in Figma first (ui-ux), then here.
+ *
+ * Spacing: Figma `space/N` = N x 4 px = Tailwind's default `--spacing` scale (`p-4` = 16 px).
+ * Breakpoints: base styles = 360 frames, `md:` (768) = 768 frames, `xl:` (1280+) = 1440 frames.
+ */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Color / Light */
+  --color-bg-canvas: #f7f7f8;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f1f1f3;
+  --color-bg-inverse: #18181b;
+  --color-border-default: #e4e4e7;
+  --color-border-strong: #d4d4d8;
+  --color-text-primary: #18181b;
+  --color-text-secondary: #52525b;
+  --color-text-tertiary: #71717a;
+  --color-text-on-accent: #ffffff;
+  --color-accent-default: #4f46e5;
+  --color-accent-hover: #4338ca;
+  --color-accent-subtle: #eef2ff;
+  --color-accent-text: #3730a3;
+  --color-status-success: #15803d;
+  --color-status-success-subtle: #f0fdf4;
+  --color-status-warning: #b45309;
+  --color-status-warning-subtle: #fffbeb;
+  --color-status-danger: #dc2626;
+  --color-status-danger-hover: #b91c1c;
+  --color-status-danger-subtle: #fef2f2;
+  --color-overlay-scrim: #18181b;
+
+  /* Spacing & radius */
+  --spacing: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+
+  /* Typography */
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-display: 32px;
+  --text-display--line-height: 40px;
+  --text-heading: 24px;
+  --text-heading--line-height: 32px;
+  --text-title: 18px;
+  --text-title--line-height: 28px;
+  --text-subtitle: 16px;
+  --text-subtitle--line-height: 24px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-body-strong: 14px;
+  --text-body-strong--line-height: 20px;
+  --text-small: 12px;
+  --text-small--line-height: 16px;
+  --text-small-strong: 12px;
+  --text-small-strong--line-height: 16px;
+  --text-mono: 13px;
+  --text-mono--line-height: 20px;
+}
+
+/* Figma text styles: Display, Heading, Title (Semi Bold); Subtitle, Body strong, Small strong (Medium). */
+@utility type-display {
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  font-weight: 600;
+}
+@utility type-heading {
+  font-size: var(--text-heading);
+  line-height: var(--text-heading--line-height);
+  font-weight: 600;
+}
+@utility type-title {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  font-weight: 600;
+}
+@utility type-subtitle {
+  font-size: var(--text-subtitle);
+  line-height: var(--text-subtitle--line-height);
+  font-weight: 500;
+}
+@utility type-body {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-weight: 400;
+}
+@utility type-body-strong {
+  font-size: var(--text-body-strong);
+  line-height: var(--text-body-strong--line-height);
+  font-weight: 500;
+}
+@utility type-small {
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  font-weight: 400;
+}
+@utility type-small-strong {
+  font-size: var(--text-small-strong);
+  line-height: var(--text-small-strong--line-height);
+  font-weight: 500;
+}
+@utility type-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--text-mono--line-height);
+  font-weight: 400;
+}
+
+@layer base {
+  html {
+    @apply bg-bg-canvas font-sans text-text-primary antialiased;
+  }
+}
