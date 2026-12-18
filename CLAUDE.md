@@ -22,7 +22,7 @@ context-bridge lets a user deliberately share a package of context with another 
 - Agents are defined in `.claude/agents/`: tech-lead, backend-mcp, frontend, ui-ux, qa, security-devops. Only ui-ux edits Figma.
 - Agent definitions live in `.claude/agents/`. Each issue is worked by one parallel Claude Code session in the role named on the issue.
 - One issue, one branch (`<role>/<issue-number>-<slug>`), one PR that links the issue.
-- Harry approves and merges every PR. Agents never merge, force-push to `main`, or change branch protection.
+- Agents merge their own PRs once they are green (Harry, 18 Dec 2026), then keep working. Green is defined in `.claude/skills/pr-workflow/SKILL.md`. Agents never force-push to `main`, change branch protection, or deploy to production without Harry's go-ahead.
 - Follow `.claude/skills/pr-workflow/SKILL.md` for commits, PRs and the definition of done.
 
 ## Commands
