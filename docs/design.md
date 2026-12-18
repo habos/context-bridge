@@ -102,6 +102,7 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 
 ## What v4.2 changed (18 Dec 2026, from backend PR #21 and the security review)
 - 1.4, 1.4a and 1.4b: a `Client identity` block sits under the title. It shows the tool name with its host for tools that registered with a metadata URL, e.g. "Claude (claude.ai)", then "Will return to <redirect host>", or "Will return to an app on this device" for loopback and native-scheme redirects. It replaces the old footer line "Client: Claude · redirects to claude.ai".
+- The return line follows `redirect.kind` from #21, independent of verification: `website` shows "Will return to <host>", `this_device` shows "Will return to an app on this device". The "Unverified name" badge and banner follow `client.verified` (plus the host-mismatch rule). So a DCR client with a website redirect shows "Will return to <host>" with the badge and banner; 1.4b illustrates the `this_device` case.
 - 1.4b (new): when a tool registered itself (DCR), the title quotes its name ("“Claude” wants to access…"), the name gets a Warning badge "Unverified name", and a Warning banner says "Check this is the tool you are connecting". The same badge and banner show when a verified tool's return host differs from its own domain.
 - 4.3 edit scopes: scopes live on the grant, so edits take effect at once. Helper copy: "Pick at least one. Changes apply right away, and ChatGPT doesn’t need to reconnect."
 - Flows 2 to 4 moved down 1184 to fit the 1.4b row; other frame IDs are unchanged.
