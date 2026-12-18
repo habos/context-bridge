@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { and, eq, gt, isNull } from 'drizzle-orm';
-import { oauthGrants, oauthTokens } from '../schema';
+import { oauthClients, oauthGrants, oauthTokens } from '../schema';
 import type { Database } from './client';
 
 /** A new opaque token. Only its hash is ever stored. */
@@ -22,6 +22,8 @@ export function hashToken(token: string): string {
 export interface VerifiedAccessToken {
   userId: string;
   clientId: string;
+  /** Display name of the AI tool, used as the default source tool of a share. */
+  clientName: string;
   grantId: string;
   scopes: string[];
   expiresAt: Date;
@@ -41,12 +43,14 @@ export async function verifyAccessToken(
     .select({
       userId: oauthGrants.userId,
       clientId: oauthGrants.clientId,
+      clientName: oauthClients.name,
       grantId: oauthGrants.id,
       scopes: oauthGrants.scopes,
       expiresAt: oauthTokens.expiresAt,
     })
     .from(oauthTokens)
     .innerJoin(oauthGrants, eq(oauthTokens.grantId, oauthGrants.id))
+    .innerJoin(oauthClients, eq(oauthGrants.clientId, oauthClients.id))
     .where(
       and(
         eq(oauthTokens.tokenHash, hashToken(token)),

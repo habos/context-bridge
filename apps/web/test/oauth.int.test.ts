@@ -7,7 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { schema, verifyAccessToken, type Database } from '@context-bridge/db';
+import { postgresRateLimiter, schema, verifyAccessToken, type Database } from '@context-bridge/db';
+import { memoryMailer } from '@context-bridge/mail';
 import { createTestDatabase, type TestDatabase } from '@context-bridge/testing';
 import {
   handleAuthorize,
@@ -49,6 +50,7 @@ beforeAll(async () => {
     resourceUrl: RESOURCE,
     issuerUrl: ISSUER,
     verifier: createDbVerifier(db, RESOURCE),
+    tools: { db, mailer: memoryMailer(), rateLimiter: postgresRateLimiter(db), appUrl: ISSUER },
   });
   await db.insert(schema.users).values([
     { id: 'u1', name: 'Sam Rivera', email: 'sam@example.com' },

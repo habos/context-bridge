@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createApp } from '../src/app';
+import type { ToolDeps } from '../src/tools/deps';
 
 const resourceUrl = 'https://mcp.test/mcp';
 const app = createApp({
@@ -14,6 +15,8 @@ const app = createApp({
       return null;
     },
   },
+  // These tests stop at the scope check or at tools not built yet; they never reach the database.
+  tools: {} as ToolDeps,
 });
 
 async function connect(token: string) {

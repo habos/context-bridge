@@ -1,4 +1,5 @@
-import { createDb } from '@context-bridge/db';
+import { createDb, postgresRateLimiter } from '@context-bridge/db';
+import { mailerFromEnv } from '@context-bridge/mail';
 import { createApp } from './app';
 import { loadConfig, type McpConfig } from './config';
 import { createDbVerifier } from './verifier';
@@ -13,5 +14,11 @@ export function buildApp(config: McpConfig = loadConfig()) {
     resourceUrl: config.MCP_RESOURCE_URL,
     issuerUrl: config.AUTH_ISSUER_URL,
     verifier: createDbVerifier(db, config.MCP_RESOURCE_URL),
+    tools: {
+      db,
+      mailer: mailerFromEnv({ ...config, NODE_ENV: process.env.NODE_ENV }),
+      rateLimiter: postgresRateLimiter(db),
+      appUrl: config.AUTH_ISSUER_URL,
+    },
   });
 }

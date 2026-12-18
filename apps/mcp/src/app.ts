@@ -3,15 +3,17 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { log } from '@context-bridge/shared';
 import { metadataUrlFor, protectedResourceMetadata, type TokenVerifier } from './auth';
 import { createMcpServer } from './server';
+import type { ToolDeps } from './tools/deps';
 
 export interface AppOptions {
   resourceUrl: string;
   issuerUrl: string;
   verifier: TokenVerifier;
+  tools: ToolDeps;
 }
 
 /** Web-standard (Request -> Response) app, so it runs on Node, serverless functions or any container. */
-export function createApp({ resourceUrl, issuerUrl, verifier }: AppOptions) {
+export function createApp({ resourceUrl, issuerUrl, verifier, tools }: AppOptions) {
   const app = new Hono();
   const resourcePath = new URL(resourceUrl).pathname;
   const metadataPath = new URL(metadataUrlFor(resourceUrl)).pathname;
@@ -36,7 +38,7 @@ export function createApp({ resourceUrl, issuerUrl, verifier }: AppOptions) {
       return c.json({ error: 'unauthorized' }, 401);
     }
 
-    const server = createMcpServer();
+    const server = createMcpServer(tools);
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

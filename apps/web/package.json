@@ -23,13 +23,16 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@context-bridge/mail": "workspace:*",
     "@context-bridge/testing": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@playwright/test": "1.63.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
     "drizzle-orm": "^0.45.4",
     "tailwindcss": "^4.3.5"

@@ -14,7 +14,7 @@ export function createDbVerifier(db: Database, resourceUrl: string): TokenVerifi
         scopes: t.scopes,
         expiresAt: Math.floor(t.expiresAt.getTime() / 1000),
         resource,
-        extra: { userId: t.userId, grantId: t.grantId },
+        extra: { userId: t.userId, grantId: t.grantId, clientName: t.clientName },
       };
     },
   };
