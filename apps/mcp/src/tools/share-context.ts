@@ -1,6 +1,12 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { createShare, getUserProfile, markRecipientsNotified } from '@context-bridge/db';
+import {
+  createShare,
+  getUserProfile,
+  markRecipientsNotified,
+  setEntryEmbedding,
+} from '@context-bridge/db';
+import { entryText, tryEmbed } from '../embeddings';
 import { shareNotice } from '@context-bridge/mail';
 import { ExpiryError, log, resolveExpiry, type ShareContextInput } from '@context-bridge/shared';
 import type { ToolDeps } from './deps';
@@ -193,6 +199,14 @@ export async function shareContext(
     createdAt: now,
     expiresAt,
   });
+
+  // Embeddings on save, for find_shared_context. A failure only means full-text search for this one.
+  const embedding = await tryEmbed(
+    deps.embeddings ?? null,
+    entryText(input.title, input.markdown),
+    'document',
+  );
+  if (embedding) await setEntryEmbedding(deps.db, share.entryId, embedding);
 
   // Notify after the share is committed: a mail failure never loses the share, and the sender
   // can pass on the share ID by hand.

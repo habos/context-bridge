@@ -6,4 +6,5 @@ export * from './shares';
 export * from './share-access';
 export * from './account';
 export * as schema from '../schema';
+export * from './search';
 export * from './share-list';
