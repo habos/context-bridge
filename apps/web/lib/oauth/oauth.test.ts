@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { canonicalResource, resourceMatches } from './authorize';
-import { isPublicAddress, parseMetadataDocumentUrl, validateClientMetadata } from './cimd';
+import {
+  cacheSeconds,
+  cachedFetcher,
+  isPublicAddress,
+  MAX_CACHE_SECONDS,
+  parseMetadataDocumentUrl,
+  validateClientMetadata,
+} from './cimd';
+import { clientIp, enforceRateLimit } from './rate-limit';
 import { oauthConfig } from './config';
 import { authorizationServerMetadata } from './metadata';
 import { isValidCodeChallenge, isValidCodeVerifier, s256, verifyPkce } from './pkce';
@@ -164,5 +172,84 @@ describe('authorization server metadata', () => {
       authorization_response_iss_parameter_supported: true,
       scopes_supported: ['share', 'read', 'revoke'],
     });
+  });
+});
+
+describe('metadata document cache', () => {
+  it('reads max-age and refuses to cache no-store', () => {
+    expect(cacheSeconds(undefined)).toBeNull();
+    expect(cacheSeconds('public, max-age=120')).toBe(120);
+    expect(cacheSeconds('no-store')).toBe(0);
+    expect(cacheSeconds('max-age=60, private')).toBe(0);
+  });
+
+  it('fetches once within the lifetime, caps it, and never caches failures', async () => {
+    let clock = 0;
+    let calls = 0;
+    let fail = false;
+    const fetcher = cachedFetcher(
+      async () => {
+        calls++;
+        if (fail) throw new Error('down');
+        return { doc: { n: calls }, maxAge: 86_400 };
+      },
+      () => clock,
+    );
+    const url = new URL('https://tool.example/client.json');
+    expect(await fetcher(url)).toEqual({ n: 1 });
+    expect(await fetcher(url)).toEqual({ n: 1 });
+    clock += MAX_CACHE_SECONDS * 1000 + 1;
+    expect(await fetcher(url)).toEqual({ n: 2 });
+
+    const other = new URL('https://other.example/client.json');
+    fail = true;
+    await expect(fetcher(other)).rejects.toThrow();
+    fail = false;
+    expect(await fetcher(other)).toEqual({ n: 4 });
+  });
+
+  it('does not cache when the document says no-store', async () => {
+    let calls = 0;
+    const fetcher = cachedFetcher(async () => ({ doc: ++calls, maxAge: 0 }));
+    const url = new URL('https://tool.example/client.json');
+    await fetcher(url);
+    await fetcher(url);
+    expect(calls).toBe(2);
+  });
+});
+
+describe('OAuth rate limits', () => {
+  const req = (headers: Record<string, string>) =>
+    new Request('https://app.test/oauth/token', { headers });
+
+  it('takes the first entry of the configured header', () => {
+    expect(clientIp(req({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1' }), 'x-forwarded-for')).toBe(
+      '203.0.113.7',
+    );
+    expect(clientIp(req({ 'fly-client-ip': '2001:DB8::1' }), 'fly-client-ip')).toBe('2001:db8::1');
+    expect(clientIp(req({}), 'x-forwarded-for')).toBe('unknown');
+  });
+
+  it('answers 429 with Retry-After, and an error page on authorize', async () => {
+    const deps = {
+      config: oauthConfig('https://app.test', 'https://mcp.test/mcp'),
+      rateLimiter: { consume: async () => false },
+    } as unknown as Parameters<typeof enforceRateLimit>[0];
+    const token = await enforceRateLimit(deps, req({}), 'token');
+    expect(token?.status).toBe(429);
+    expect(token?.headers.get('retry-after')).toBe('60');
+    const page = await enforceRateLimit(deps, req({}), 'authorize');
+    expect(page?.status).toBe(429);
+    expect(page?.headers.get('content-type')).toContain('text/plain');
+  });
+
+  it('lets calls through when under the limit or with no limiter', async () => {
+    const config = oauthConfig('https://app.test', 'https://mcp.test/mcp');
+    const ok = { config, rateLimiter: { consume: async () => true } } as unknown as Parameters<
+      typeof enforceRateLimit
+    >[0];
+    expect(await enforceRateLimit(ok, req({}), 'register')).toBeNull();
+    const none = { config } as unknown as Parameters<typeof enforceRateLimit>[0];
+    expect(await enforceRateLimit(none, req({}), 'register')).toBeNull();
   });
 });

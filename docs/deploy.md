@@ -45,6 +45,7 @@ Environment variables (set for Preview and Production separately, values differ)
 | `APP_URL` | yes | | public URL of the web app; also the OAuth issuer |
 | `BETTER_AUTH_SECRET` | yes | | `openssl rand -base64 32`; different per environment |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | yes | | separate Google OAuth clients for preview and production |
+| `CLIENT_IP_HEADER` | yes | | header the host's proxy sets to the caller's IP, for per-IP limits on `/oauth/*`; Vercel `x-forwarded-for` (default), Fly `fly-client-ip`, Cloudflare `cf-connecting-ip`. The proxy must overwrite it |
 | `MCP_RESOURCE_URL` | | yes | public URL of the MCP endpoint, ending in `/mcp` |
 | `AUTH_ISSUER_URL` | | yes | must equal the web app's `APP_URL` |
 | `SMTP_URL` | | yes | SMTP connection URL with credentials (any provider); required in production, the server refuses to start without it |
