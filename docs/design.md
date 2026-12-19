@@ -3,7 +3,7 @@
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
 - User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; 18 Dec 2026: hide step removed from flows 3 and 4, "Filter or sort by status" added to flow 4; every step with a screen names its frame)
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.2: consent client identity, scope edits apply right away")
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.3: export copy")
   - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
 
 ## Breakpoints
@@ -106,6 +106,11 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 - 1.4b (new): when a tool registered itself (DCR), the title quotes its name ("“Claude” wants to access…"), the name gets a Warning badge "Unverified name", and a Warning banner says "Check this is the tool you are connecting". The same badge and banner show when a verified tool's return host differs from its own domain.
 - 4.3 edit scopes: scopes live on the grant, so edits take effect at once. Helper copy: "Pick at least one. Changes apply right away, and ChatGPT doesn’t need to reconnect."
 - Flows 2 to 4 moved down 1184 to fit the 1.4b row; other frame IDs are unchanged.
+
+## What v4.3 changed (19 Dec 2026, from backend PR #34)
+- 4.4 and 4.4a export copy: "Download a zip of every share you sent and received, as markdown plus JSON metadata. Revoked or expired shares you received come as metadata only, and exporting a live received share marks it as fetched for its sender. It downloads straight away and is never emailed."
+- Export rules behind it: revoked and expired received shares are exported as metadata only (no content); exporting counts as fetching for live received shares, so senders see them as fetched (same as Download .md).
+- The 360 frames of 4.4 and 4.4a are 40 px taller; frame IDs are unchanged.
 
 ## Known gaps
 Loading and error states for share detail, connect, consent and the received view; dark mode.
