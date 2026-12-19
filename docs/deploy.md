@@ -50,11 +50,22 @@ Environment variables (set for Preview and Production separately, values differ)
 | `AUTH_ISSUER_URL` | | yes | must equal the web app's `APP_URL` |
 | `SMTP_URL` | | yes | SMTP connection URL with credentials (any provider); required in production, the server refuses to start without it |
 | `MAIL_FROM` | | yes | sender of recipient notices, e.g. `context-bridge <no-reply@<domain>>`; set SPF, DKIM and DMARC for that domain |
+| `DRAFT_SECRET` | | yes | 32+ random bytes (`openssl rand -base64 32`); signs share drafts so a send matches what the user reviewed. Required in production. Rotating it only voids unsent drafts |
+| `EMBEDDING_PROVIDER` | | yes | `voyage` in production (Harry, 2026-12-19); `none` turns semantic search off, and full-text search keeps working |
+| `VOYAGE_API_KEY` | | yes | Voyage AI key, only when `EMBEDDING_PROVIDER=voyage` |
 
 Preview URLs change per deploy, which Google OAuth redirect URIs and the OAuth resource URL cannot follow.
 Give each project a stable preview domain (**Settings > Domains**, assign e.g. `preview.<domain>` and
 `mcp-preview.<domain>` to the Preview environment), and register only those redirect URIs on the preview
 Google OAuth client. Do not use wildcard redirect URIs.
+
+### Embedding provider data settings (before the first production deploy)
+
+With `EMBEDDING_PROVIDER=voyage`, the title and body of every shared entry, and every search
+query, go to Voyage AI. In the Voyage AI account that owns `VOYAGE_API_KEY`, opt out of the use of
+API data for model training. Voyage is now part of MongoDB, so this may be under **Organization
+Settings** in Atlas. Confirm the retention terms with Voyage (zero data retention where offered),
+and use a separate key for preview, with test data only.
 
 ### 2. Neon database branch per preview (optional)
 
