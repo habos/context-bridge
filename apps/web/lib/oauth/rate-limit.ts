@@ -32,6 +32,18 @@ export function clientIp(req: Request, header: string): string {
   return first && first.length <= 64 ? first.toLowerCase() : 'unknown';
 }
 
+let warnedMissingIpHeader = false;
+
+/**
+ * Without the header every caller shares one bucket, so one noisy client could lock everyone out
+ * of sign-in. Say so once per process in production, where it means CLIENT_IP_HEADER is wrong.
+ */
+function warnMissingIpHeaderOnce(header: string) {
+  if (warnedMissingIpHeader || process.env.NODE_ENV !== 'production') return;
+  warnedMissingIpHeader = true;
+  log.warn('oauth.client_ip_header_missing', { header });
+}
+
 /** Null when the call may go ahead, otherwise the 429 response to send. */
 export async function enforceRateLimit(
   deps: OAuthDeps,
@@ -41,6 +53,7 @@ export async function enforceRateLimit(
   if (!deps.rateLimiter) return null;
   const { limit, windowSeconds } = OAUTH_LIMITS[endpoint];
   const ip = clientIp(req, deps.config.clientIpHeader);
+  if (ip === 'unknown') warnMissingIpHeaderOnce(deps.config.clientIpHeader);
   const ok = await deps.rateLimiter.consume(`oauth:${endpoint}:${ip}`, { limit, windowSeconds });
   if (ok) return null;
 
