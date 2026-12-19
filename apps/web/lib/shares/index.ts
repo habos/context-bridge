@@ -236,6 +236,9 @@ export async function handleDownload(
   req: Request,
   rawShareId: string,
 ): Promise<Response> {
+  // A GET with a side effect (it counts as fetched). Lax cookies ride along on top-level
+  // cross-site navigations, so refuse those with the usual 404 before touching anything.
+  if (req.headers.get('sec-fetch-site') === 'cross-site') return notFound();
   const viewer = await signedInViewer(deps, req);
   if (!viewer) return unauthenticated();
   const shareId = normalizeShareId(rawShareId);

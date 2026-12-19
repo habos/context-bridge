@@ -382,6 +382,35 @@ describe('GET /api/shares/:shareId/download', () => {
     expect(row!.userId).toBe(pat.id);
   });
 
+  it('refuses a cross-site navigation with the usual 404 and does not count it as fetched', async () => {
+    const sam = await createUser(t.db);
+    const alex = await createUser(t.db);
+    const { share } = await createShare(t.db, sam, { recipients: [alex] });
+    const path = `/api/shares/${share.shareId}/download`;
+    const crossSite = new Request(`${APP}${path}`, {
+      headers: { 'x-test-user': alex.id, 'sec-fetch-site': 'cross-site' },
+    });
+    const res = await handleDownload(deps, crossSite, share.shareId);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'not_found', message: SHARE_NOT_FOUND_MESSAGE });
+    const [row] = await t.db
+      .select()
+      .from(schema.shareRecipients)
+      .where(eq(schema.shareRecipients.sharePk, share.id));
+    expect(row!.firstFetchedAt).toBeNull();
+
+    for (const site of ['same-origin', 'same-site', 'none']) {
+      const ok = await handleDownload(
+        deps,
+        new Request(`${APP}${path}`, {
+          headers: { 'x-test-user': alex.id, 'sec-fetch-site': site },
+        }),
+        share.shareId,
+      );
+      expect(ok.status).toBe(200);
+    }
+  });
+
   it('needs a signed-in user', async () => {
     const res = await handleDownload(deps, get('/api/shares/abcd2345/download', null), 'abcd2345');
     expect(res.status).toBe(401);
