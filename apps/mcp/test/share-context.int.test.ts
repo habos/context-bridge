@@ -44,7 +44,7 @@ function appWith(opts: { rateLimiter?: RateLimiter; now?: () => Date } = {}) {
   });
 }
 
-async function call(token: string, args: Record<string, unknown>, app = appWith()) {
+async function rawCall(token: string, args: Record<string, unknown>, app = appWith()) {
   const client = new Client({ name: 'test', version: '0' });
   await client.connect(
     new StreamableHTTPClientTransport(new URL(TEST_MCP_RESOURCE), {
@@ -53,6 +53,16 @@ async function call(token: string, args: Record<string, unknown>, app = appWith(
     }),
   );
   return (await client.callTool({ name: 'share_context', arguments: args })) as CallToolResult;
+}
+
+/** Like the real flow: a confirmed call first gets a draft for the same arguments, then confirms. */
+async function call(token: string, args: Record<string, unknown>, app = appWith()) {
+  if (args.confirmed !== true || 'draftId' in args) return rawCall(token, args, app);
+  const draftArgs = { ...args, confirmed: false };
+  const draft = await rawCall(token, draftArgs, app);
+  if (draft.isError) return draft;
+  const { draftId } = draft.structuredContent as { draftId: string };
+  return rawCall(token, { ...args, draftId }, app);
 }
 
 const text = (r: CallToolResult) =>
@@ -298,7 +308,7 @@ describe('postgresRateLimiter', () => {
       recipients: ['priya@example.test', 'jordan@example.test'],
       defaultExpiry: true,
     });
-    expect(d.draftId).toMatch(/^[a-z0-9]{24}$/);
+    expect(d.draftId).toMatch(/^[0-9a-z]{1,12}-[0-9a-f]{16}-[0-9a-f]{64}$/);
     expect(text(draft)).toContain(`draftId "${d.draftId as string}"`);
     expect(text(draft)).not.toContain(SECRET);
     expect(mailer.sent).toHaveLength(0);
@@ -334,5 +344,67 @@ describe('postgresRateLimiter', () => {
     });
     expect(res.isError).toBe(true);
     expect(text(res)).toContain('Not sent');
+  });
+
+  it('refuses a confirmed send with no draft, changed arguments, another user or an expired draft', async () => {
+    mailer = memoryMailer();
+    failingFor = new Set();
+    const sam = await createUser(t.db);
+    const eve = await createUser(t.db);
+    const samGrant = await createGrant(t.db, sam, { scopes: ['share'] });
+    const eveGrant = await createGrant(t.db, eve, { scopes: ['share'] });
+    const args = { title: 'Plan', markdown: SECRET, recipients: ['priya@example.test'] };
+    const draft = await rawCall(samGrant.accessToken, args);
+    const { draftId } = draft.structuredContent as { draftId: string };
+
+    const reason = (r: CallToolResult) =>
+      (r.structuredContent as { reason?: string } | undefined)?.reason;
+
+    const noDraft = await rawCall(samGrant.accessToken, { ...args, confirmed: true });
+    expect(noDraft.isError).toBe(true);
+    expect(reason(noDraft)).toBe('missing');
+
+    for (const changed of [
+      { recipients: ['attacker@example.test'] },
+      { recipients: ['priya@example.test', 'attacker@example.test'] },
+      { markdown: 'something else' },
+      { title: 'Other' },
+      { expiresAt: new Date(Date.now() + 200 * 86_400_000).toISOString() },
+      { sourceTool: 'Spoofed' },
+    ]) {
+      const r = await rawCall(samGrant.accessToken, {
+        ...args,
+        ...changed,
+        confirmed: true,
+        draftId,
+      });
+      expect(r.isError).toBe(true);
+      expect(reason(r)).toBe('mismatch');
+    }
+
+    const otherUser = await rawCall(eveGrant.accessToken, { ...args, confirmed: true, draftId });
+    expect(reason(otherUser)).toBe('mismatch');
+
+    const later = () => new Date(Date.now() + 2 * 86_400_000);
+    const expired = await rawCall(
+      samGrant.accessToken,
+      { ...args, confirmed: true, draftId },
+      appWith({ now: later }),
+    );
+    expect(reason(expired)).toBe('expired');
+
+    expect(mailer.sent).toHaveLength(0);
+    expect(
+      await t.db.select().from(schema.shares).where(eq(schema.shares.senderId, sam.id)),
+    ).toHaveLength(0);
+
+    // Recipient order and case do not matter: the same people, the same draft.
+    const reordered = await rawCall(samGrant.accessToken, {
+      ...args,
+      recipients: ['PRIYA@example.test'],
+      confirmed: true,
+      draftId,
+    });
+    expect(reordered.isError).toBeFalsy();
   });
 });

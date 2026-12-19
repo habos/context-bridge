@@ -27,10 +27,10 @@ export const shareContextInput = z.object({
     ),
   draftId: z
     .string()
-    .regex(/^[a-z0-9]{16,64}$/)
+    .regex(/^[0-9a-z]{1,12}-[0-9a-f]{16}-[0-9a-f]{64}$/)
     .optional()
     .describe(
-      'The draftId from the draft result. Pass it with confirmed: true so a draft is sent once.',
+      'The draftId from the draft result. Required with confirmed: true, together with exactly the drafted arguments.',
     ),
 });
 

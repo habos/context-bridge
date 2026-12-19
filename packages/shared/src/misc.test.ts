@@ -35,8 +35,11 @@ describe('shareContextInput', () => {
     const base = { title: 'Q3 launch recap', markdown: '# Recap', recipients: ['sam@example.com'] };
     expect(shareContextInput.parse(base).confirmed).toBe(false);
     expect(
-      shareContextInput.safeParse({ ...base, confirmed: true, draftId: 'a1b2c3d4e5f6a7b8c9d0e1f2' })
-        .success,
+      shareContextInput.safeParse({
+        ...base,
+        confirmed: true,
+        draftId: `mb3k2x-${'b'.repeat(16)}-${'a'.repeat(64)}`,
+      }).success,
     ).toBe(true);
     expect(shareContextInput.safeParse({ ...base, draftId: 'BAD id' }).success).toBe(false);
   });

@@ -19,6 +19,7 @@ export function buildApp(config: McpConfig = loadConfig()) {
       mailer: mailerFromEnv({ ...config, NODE_ENV: process.env.NODE_ENV }),
       rateLimiter: postgresRateLimiter(db),
       appUrl: config.AUTH_ISSUER_URL,
+      ...(config.DRAFT_SECRET ? { draftSecret: config.DRAFT_SECRET } : {}),
     },
   });
 }

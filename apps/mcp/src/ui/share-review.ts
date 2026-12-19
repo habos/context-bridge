@@ -192,7 +192,7 @@ const script = String.raw`
     return ((name[0] || '?')[0] + (name[1] ? name[1][0] : '')).toUpperCase();
   }
   function fmtDate(iso) {
-    try { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+    try { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
     catch (e) { return String(iso).slice(0, 10); }
   }
   function fmtSize(s) {
@@ -278,7 +278,7 @@ const script = String.raw`
     else if (s && s.state === 'sent') renderSent(s);
   }
 
-  function onCancelled() { if (phase === 'loading' || phase === 'draft') { phase = 'cancelled'; badge('Cancelled', 'idle'); show('draft', false); show('cancelled', true); } }
+  function onCancelled() { if (phase === 'loading' || phase === 'draft') { phase = 'cancelled'; text('tool', 'share_context'); badge('Cancelled', 'idle'); show('draft', false); show('cancelled', true); } }
 
   function setBusy(busy) { ['send', 'edit', 'cancel'].forEach(function (id) { $(id).disabled = busy; }); }
 
@@ -315,7 +315,7 @@ const script = String.raw`
 
   $('cancel').addEventListener('click', function () {
     if (phase !== 'draft') return;
-    phase = 'cancelled'; badge('Cancelled', 'idle'); show('draft', false); show('cancelled', true);
+    phase = 'cancelled'; text('tool', 'share_context'); badge('Cancelled', 'idle'); show('draft', false); show('cancelled', true);
     request('ui/update-model-context', { content: [{ type: 'text', text: 'The user pressed Cancel on the share review card. Nothing was sent. Do not send this share unless they ask again.' }] }).catch(function () {});
   });
 
