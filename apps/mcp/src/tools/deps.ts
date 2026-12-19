@@ -8,5 +8,7 @@ export interface ToolDeps {
   rateLimiter: RateLimiter;
   /** Public URL of the web app (the OAuth issuer), for links in emails. */
   appUrl: string;
+  /** Signs share drafts. Unset (development and tests): a random key for this process. */
+  draftSecret?: string;
   now?: () => Date;
 }

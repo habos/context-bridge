@@ -96,6 +96,7 @@ jobs:
             -e DATABASE_URL=postgres://unused@localhost/unused \
             -e MCP_RESOURCE_URL=http://localhost:3001/mcp -e AUTH_ISSUER_URL=http://localhost:3000 \
             -e SMTP_URL=smtp://unused.invalid:587 -e 'MAIL_FROM=context-bridge <no-reply@example.com>' \
+            -e DRAFT_SECRET=ci-smoke-test-only-draft-secret-0123456789 \
             context-bridge-mcp
           for i in $(seq 1 20); do curl -fs localhost:3001/healthz && exit 0; sleep 1; done
           docker logs mcp; exit 1

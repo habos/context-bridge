@@ -31,9 +31,16 @@ describe('logger', () => {
 });
 
 describe('shareContextInput', () => {
-  it('requires explicit confirmation', () => {
+  it('defaults to a draft (confirmed false) and accepts a draftId', () => {
     const base = { title: 'Q3 launch recap', markdown: '# Recap', recipients: ['sam@example.com'] };
-    expect(shareContextInput.safeParse(base).success).toBe(false);
-    expect(shareContextInput.safeParse({ ...base, confirmed: true }).success).toBe(true);
+    expect(shareContextInput.parse(base).confirmed).toBe(false);
+    expect(
+      shareContextInput.safeParse({
+        ...base,
+        confirmed: true,
+        draftId: `mb3k2x-${'b'.repeat(16)}-${'a'.repeat(64)}`,
+      }).success,
+    ).toBe(true);
+    expect(shareContextInput.safeParse({ ...base, draftId: 'BAD id' }).success).toBe(false);
   });
 });

@@ -19,8 +19,19 @@ export const shareContextInput = z.object({
     .optional()
     .describe(`When the share expires. Default 30 days, at most ${MAX_EXPIRY_DAYS} days.`),
   confirmed: z
-    .literal(true)
-    .describe('Must be true: the user saw the draft, recipients and expiry and said yes.'),
+    .boolean()
+    .default(false)
+    .describe(
+      'Leave false (the default) to get a draft for the user to review; nothing is sent. ' +
+        'Set true only after the user saw the draft, recipients and expiry and said yes.',
+    ),
+  draftId: z
+    .string()
+    .regex(/^[0-9a-z]{1,12}-[0-9a-f]{16}-[0-9a-f]{64}$/)
+    .optional()
+    .describe(
+      'The draftId from the draft result. Required with confirmed: true, together with exactly the drafted arguments.',
+    ),
 });
 
 export const findSharedContextInput = z.object({
