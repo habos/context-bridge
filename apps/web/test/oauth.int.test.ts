@@ -7,7 +7,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { postgresRateLimiter, schema, verifyAccessToken, type Database } from '@context-bridge/db';
+import {
+  deleteUnusedDynamicClients,
+  postgresRateLimiter,
+  schema,
+  verifyAccessToken,
+  type Database,
+} from '@context-bridge/db';
 import { memoryMailer } from '@context-bridge/mail';
 import { createTestDatabase, type TestDatabase } from '@context-bridge/testing';
 import {
@@ -20,6 +26,7 @@ import {
   oauthConfig,
   type OAuthDeps,
 } from '../lib/oauth';
+import { OAUTH_LIMITS } from '../lib/oauth/rate-limit';
 import { createApp } from '../../mcp/src/app';
 import { createDbVerifier } from '../../mcp/src/verifier';
 
@@ -523,5 +530,63 @@ describe('OAuth 2.1 authorization server', () => {
     expect(
       (await handleAuthorize(deps, new Request(`${ISSUER}/oauth/authorize?${q2}`))).status,
     ).toBe(400);
+  });
+
+  it('stores a metadata-document client only when a user consents', async () => {
+    const clientId = 'https://lazy.example/oauth/client.json';
+    metadataDocs.set(clientId, {
+      client_id: clientId,
+      client_name: 'Lazy',
+      redirect_uris: [REDIRECT],
+    });
+    const rowFor = () =>
+      db.select().from(schema.oauthClients).where(eq(schema.oauthClients.id, clientId));
+    const { challenge } = pkce();
+
+    const q = new URLSearchParams(authorizeParams(clientId, challenge));
+    expect(
+      (await handleAuthorize(deps, new Request(`${ISSUER}/oauth/authorize?${q}`))).status,
+    ).toBe(302);
+    await loadConsentRequest(deps, q);
+    expect(await rowFor()).toHaveLength(0);
+
+    await getCode(clientId, challenge);
+    expect(await rowFor()).toHaveLength(1);
+  });
+
+  it('deletes dynamic clients nobody connected, and keeps the rest', async () => {
+    const unused = (await register()).body.client_id as string;
+    const used = (await register()).body.client_id as string;
+    await getCode(used, pkce().challenge);
+    const future = new Date(Date.now() + 60_000);
+
+    expect(await deleteUnusedDynamicClients(db, future)).toBeGreaterThanOrEqual(1);
+    const ids = (await db.select({ id: schema.oauthClients.id }).from(schema.oauthClients)).map(
+      (r) => r.id,
+    );
+    expect(ids).not.toContain(unused);
+    expect(ids).toContain(used);
+    expect(ids).toContain('https://lazy.example/oauth/client.json');
+  });
+
+  it('rate-limits the public endpoints per IP', async () => {
+    const limited: OAuthDeps = { ...deps, rateLimiter: postgresRateLimiter(db) };
+    const reg = (ip: string) =>
+      handleRegister(
+        limited,
+        new Request(`${ISSUER}/oauth/register`, {
+          method: 'POST',
+          headers: { 'x-forwarded-for': `${ip}, 10.0.0.1` },
+          body: JSON.stringify({ client_name: 'Burst', redirect_uris: [REDIRECT] }),
+        }),
+      );
+    for (let i = 0; i < OAUTH_LIMITS.register.limit; i++)
+      expect((await reg('203.0.113.7')).status).toBe(201);
+    const blocked = await reg('203.0.113.7');
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get('retry-after')).toBe(String(OAUTH_LIMITS.register.windowSeconds));
+    expect(await blocked.json()).toMatchObject({ error: 'slow_down' });
+    // Another caller has its own bucket.
+    expect((await reg('198.51.100.9')).status).toBe(201);
   });
 });

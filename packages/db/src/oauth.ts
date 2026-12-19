@@ -2,7 +2,7 @@
  * Data access for the OAuth 2.1 authorization server (apps/web/lib/oauth).
  * Codes and tokens are opaque random strings; only their SHA-256 hashes are stored.
  */
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull, like, lt, notExists, sql } from 'drizzle-orm';
 import { auditEvents, oauthClients, oauthCodes, oauthGrants, oauthTokens } from '../schema';
 import type { Database } from './client';
 import { hashToken, newOpaqueToken } from './tokens';
@@ -348,4 +348,29 @@ export async function revokeToken(
       .set({ revokedAt: sql`coalesce(${oauthTokens.revokedAt}, ${now})` })
       .where(eq(oauthTokens.id, row.id));
   }
+}
+
+/**
+ * Delete dynamically registered clients that no user ever connected, once they are `olderThan`.
+ * Registration is open to anyone, so this keeps abandoned or junk registrations from piling up.
+ * Clients with any grant (live or revoked) are kept; metadata-document clients are only stored
+ * at consent, so they always have one.
+ */
+export async function deleteUnusedDynamicClients(db: Database, olderThan: Date): Promise<number> {
+  const rows = await db
+    .delete(oauthClients)
+    .where(
+      and(
+        like(oauthClients.id, 'dcr\\_%'),
+        lt(oauthClients.createdAt, olderThan),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(oauthGrants)
+            .where(eq(oauthGrants.clientId, oauthClients.id)),
+        ),
+      ),
+    )
+    .returning({ id: oauthClients.id });
+  return rows.length;
 }

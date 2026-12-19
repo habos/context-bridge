@@ -1,4 +1,5 @@
 import 'server-only';
+import { postgresRateLimiter } from '@context-bridge/db';
 import { fetchClientMetadataDocument, oauthConfig, type OAuthDeps } from './oauth';
 import { getAuth } from './auth';
 import { getDb } from './db';
@@ -12,12 +13,13 @@ export function getOAuth(): OAuthDeps {
     const e = env();
     deps = {
       db: getDb(),
-      config: oauthConfig(e.APP_URL, e.MCP_RESOURCE_URL),
+      config: oauthConfig(e.APP_URL, e.MCP_RESOURCE_URL, e.CLIENT_IP_HEADER),
       async getUserId(req) {
         const session = await getAuth().api.getSession({ headers: req.headers });
         return session?.user.id ?? null;
       },
       fetchClientMetadata: fetchClientMetadataDocument,
+      rateLimiter: postgresRateLimiter(getDb()),
     };
   }
   return deps;

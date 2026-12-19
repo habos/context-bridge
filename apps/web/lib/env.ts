@@ -10,6 +10,8 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().min(1),
   /** Public URL of the MCP endpoint. Access tokens are issued only for this resource (RFC 8707). */
   MCP_RESOURCE_URL: z.url(),
+  /** Header the host's proxy sets to the caller's IP, for per-IP rate limits on /oauth/*. */
+  CLIENT_IP_HEADER: z.string().min(1).default('x-forwarded-for'),
 });
 
 let cached: z.infer<typeof schema> | undefined;
