@@ -10,6 +10,7 @@ import { resourceMatches } from './authorize';
 import type { OAuthDeps } from './config';
 import { json, oauthError, readForm } from './http';
 import { isValidCodeVerifier, verifyPkce } from './pkce';
+import { enforceRateLimit } from './rate-limit';
 
 function tokenResponse(t: IssuedTokens): Response {
   return json({
@@ -39,6 +40,8 @@ function clientIdOf(req: Request, form: URLSearchParams): string | null {
 }
 
 export async function handleToken(deps: OAuthDeps, req: Request): Promise<Response> {
+  const limited = await enforceRateLimit(deps, req, 'token');
+  if (limited) return limited;
   const form = await readForm(req);
   if (!form)
     return oauthError(

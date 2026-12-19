@@ -1,4 +1,4 @@
-import type { Database } from '@context-bridge/db';
+import type { Database, RateLimiter } from '@context-bridge/db';
 import type { ClientMetadataFetcher } from './cimd';
 
 export interface OAuthConfig {
@@ -9,6 +9,8 @@ export interface OAuthConfig {
   accessTokenSeconds: number;
   refreshTokenSeconds: number;
   codeSeconds: number;
+  /** Request header that carries the caller's IP, set by the host's proxy (CLIENT_IP_HEADER). */
+  clientIpHeader: string;
 }
 
 export const DEFAULT_LIFETIMES = {
@@ -20,10 +22,15 @@ export const DEFAULT_LIFETIMES = {
   codeSeconds: 5 * 60,
 } as const;
 
-export function oauthConfig(appUrl: string, resourceUrl: string): OAuthConfig {
+export function oauthConfig(
+  appUrl: string,
+  resourceUrl: string,
+  clientIpHeader = 'x-forwarded-for',
+): OAuthConfig {
   return {
     issuer: appUrl.replace(/\/+$/, ''),
     resource: resourceUrl,
+    clientIpHeader: clientIpHeader.toLowerCase(),
     ...DEFAULT_LIFETIMES,
   };
 }
@@ -35,6 +42,8 @@ export interface OAuthDeps {
   getUserId(req: Request): Promise<string | null>;
   /** Fetches Client ID Metadata Documents. Injected so tests never touch the network. */
   fetchClientMetadata: ClientMetadataFetcher;
+  /** Per-IP limits on the public endpoints. Always set in production (lib/oauth-server.ts). */
+  rateLimiter?: RateLimiter;
 }
 
 /** Where signed-out users go first. Built by the frontend (Figma 1.1); it returns to `callbackURL`. */

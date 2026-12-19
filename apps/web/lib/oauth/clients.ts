@@ -4,6 +4,7 @@
  * All clients are public clients: no secrets, PKCE S256 required.
  */
 import {
+  deleteUnusedDynamicClients,
   getOAuthClient,
   insertOAuthClient,
   newOpaqueToken,
@@ -18,6 +19,7 @@ import {
 } from './cimd';
 import type { OAuthDeps } from './config';
 import { json, oauthError } from './http';
+import { enforceRateLimit } from './rate-limit';
 import { isAllowedRedirectUri, MAX_REDIRECT_URIS } from './redirect-uri';
 
 export interface ResolvedClient {
@@ -43,12 +45,9 @@ export async function resolveClient(
     const url = parseMetadataDocumentUrl(clientId);
     if (!url) return null;
     try {
+      // Not stored here: the row is written only when a user consents (persistClient), so
+      // unauthenticated authorize requests for made-up URLs leave nothing behind.
       const meta = validateClientMetadata(url, await deps.fetchClientMetadata(url));
-      await upsertOAuthClient(deps.db, {
-        id: meta.clientId,
-        name: meta.name,
-        redirectUris: meta.redirectUris,
-      });
       return {
         id: meta.clientId,
         name: meta.name,
@@ -69,10 +68,28 @@ export async function resolveClient(
   return row ? { ...row, kind: 'dynamic', host: null } : null;
 }
 
+/**
+ * Make sure the client has a row before a grant references it. Metadata-document clients are
+ * stored (or refreshed) at consent time; dynamic clients already have theirs.
+ */
+export async function persistClient(deps: OAuthDeps, client: ResolvedClient): Promise<void> {
+  if (client.kind !== 'metadata_document') return;
+  await upsertOAuthClient(deps.db, {
+    id: client.id,
+    name: client.name,
+    redirectUris: client.redirectUris,
+  });
+}
+
+const UNUSED_CLIENT_SWEEP_CHANCE = 0.02;
+const UNUSED_CLIENT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
 const ALLOWED_GRANT_TYPES = new Set(['authorization_code', 'refresh_token']);
 
 /** POST /oauth/register (RFC 7591). */
 export async function handleRegister(deps: OAuthDeps, req: Request): Promise<Response> {
+  const limited = await enforceRateLimit(deps, req, 'register');
+  if (limited) return limited;
   const text = await req.text();
   if (text.length > 16_384)
     return oauthError('invalid_client_metadata', 'Registration request is too large.');
@@ -120,6 +137,14 @@ export async function handleRegister(deps: OAuthDeps, req: Request): Promise<Res
   const id = `dcr_${newOpaqueToken().slice(0, 24)}`;
   await insertOAuthClient(deps.db, { id, name, redirectUris: uris as string[] });
   log.info('oauth.client_registered', { clientId: id });
+  // Housekeeping, now and then: drop registrations nobody connected within a week.
+  if (Math.random() < UNUSED_CLIENT_SWEEP_CHANCE) {
+    const removed = await deleteUnusedDynamicClients(
+      deps.db,
+      new Date(Date.now() - UNUSED_CLIENT_MAX_AGE_MS),
+    );
+    if (removed) log.info('oauth.unused_clients_deleted', { count: removed });
+  }
 
   // RFC 7591 lets us replace requested values: every client is public and uses PKCE.
   return json(

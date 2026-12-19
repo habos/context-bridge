@@ -137,8 +137,23 @@ const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
   });
 };
 
-/** Production fetcher: GET the document with the guard rails above, return parsed JSON. */
-export const fetchClientMetadataDocument: ClientMetadataFetcher = (url) =>
+interface FetchedDocument {
+  doc: unknown;
+  /** Seconds the document may be reused, from Cache-Control (0 for no-store / no-cache). */
+  maxAge: number | null;
+}
+
+/** max-age from a Cache-Control header; 0 when the response must not be reused. */
+export function cacheSeconds(header: string | undefined): number | null {
+  if (!header) return null;
+  const v = header.toLowerCase();
+  if (/(^|,)\s*(no-store|no-cache|private)\s*(,|$)/.test(v)) return 0;
+  const m = /(^|,)\s*max-age\s*=\s*"?(\d+)"?/.exec(v);
+  return m ? Number(m[2]) : null;
+}
+
+/** GET the document with the guard rails above, return parsed JSON and its cache lifetime. */
+const fetchDocument = (url: URL): Promise<FetchedDocument> =>
   new Promise((resolve, reject) => {
     const req = request(
       url,
@@ -170,7 +185,10 @@ export const fetchClientMetadataDocument: ClientMetadataFetcher = (url) =>
         });
         res.on('end', () => {
           try {
-            resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+            resolve({
+              doc: JSON.parse(Buffer.concat(chunks).toString('utf8')),
+              maxAge: cacheSeconds(res.headers['cache-control']),
+            });
           } catch {
             reject(new ClientMetadataError('Client metadata is not valid JSON.'));
           }
@@ -197,3 +215,41 @@ export const fetchClientMetadataDocument: ClientMetadataFetcher = (url) =>
     );
     req.end();
   });
+
+// ---------------------------------------------------------------------------
+// Short-lived cache, so one connection (authorize, consent page, consent POST) fetches once
+// ---------------------------------------------------------------------------
+
+/** Used when the document sends no Cache-Control. */
+export const DEFAULT_CACHE_SECONDS = 60;
+/** Upper bound whatever the document says, so a removed redirect URI stops working soon. */
+export const MAX_CACHE_SECONDS = 300;
+const MAX_ENTRIES = 500;
+
+/**
+ * Wrap a fetcher with an in-memory, per-process cache of successful fetches. Failures are never
+ * cached. Best effort on serverless hosts, where each instance has its own cache.
+ */
+export function cachedFetcher(
+  fetchOne: (url: URL) => Promise<FetchedDocument>,
+  now: () => number = Date.now,
+): ClientMetadataFetcher {
+  const cache = new Map<string, { doc: unknown; until: number }>();
+  return async (url) => {
+    const key = url.href;
+    const hit = cache.get(key);
+    if (hit && hit.until > now()) return hit.doc;
+    cache.delete(key);
+
+    const { doc, maxAge } = await fetchOne(url);
+    const seconds = Math.min(maxAge ?? DEFAULT_CACHE_SECONDS, MAX_CACHE_SECONDS);
+    if (seconds > 0) {
+      if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value!);
+      cache.set(key, { doc, until: now() + seconds * 1000 });
+    }
+    return doc;
+  };
+}
+
+/** Production fetcher: SSRF-guarded fetch behind the short cache. */
+export const fetchClientMetadataDocument: ClientMetadataFetcher = cachedFetcher(fetchDocument);
