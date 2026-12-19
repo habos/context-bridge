@@ -77,8 +77,8 @@ describe('MCP app', () => {
   it('lets a tool with the right scope through the scope check', async () => {
     const client = await connect('read-only');
     const res = await client.callTool({ name: 'get_context', arguments: { shareId: 'k7m2x9qa' } });
-    expect(res.content).toEqual([
-      expect.objectContaining({ text: 'get_context is not available yet.' }),
-    ]);
+    // Past the scope check the handler runs; with no database here it fails, generically.
+    expect(JSON.stringify(res.content)).not.toContain('permission');
+    expect(JSON.stringify(res.content)).toContain('problem on our side');
   });
 });
