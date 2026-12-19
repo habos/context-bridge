@@ -123,7 +123,7 @@ export interface ExportedShare {
   sharedAt: Date;
   expiresAt: Date;
   revokedAt: Date | null;
-  /** Null for a received share that is revoked or expired: its content is no longer readable. */
+  /** Null for a share that is revoked or expired: its content is no longer readable. */
   markdown: string | null;
   sender: { name: string; email: string };
   /** Sent: every recipient. Received: only the viewer. */
@@ -137,9 +137,9 @@ export interface AccountExport {
 }
 
 /**
- * Everything the user may read, for the instant zip export. The user's own sent shares come with
- * content in any status (they wrote it). Received shares carry content only while live, because a
- * share is never readable after revoke or expiry; their metadata is still listed.
+ * Everything the user may read, for the instant zip export: metadata of every share they sent or
+ * received, and content only for live shares, because a share is never readable after revoke or
+ * expiry, not even by its sender (CLAUDE.md hard rules).
  * Exporting a live received share counts as fetching it, like a download.
  */
 export async function exportAccount(
@@ -226,16 +226,25 @@ export async function exportAccount(
     sender: { name: r.senderName, email: r.senderEmail },
   });
 
+  const isLive = (r: { revokedAt: Date | null; expiresAt: Date }) =>
+    r.revokedAt === null && r.expiresAt.getTime() > now.getTime();
+  const sentPks = new Set(sentRows.map((r) => r.sharePk));
+
   const received: ExportedShare[] = [];
   for (const r of receivedRows) {
     // A share the viewer both sent and received is exported once, under sent.
-    if (sentRows.some((s) => s.sharePk === r.sharePk)) continue;
-    const live = r.revokedAt === null && r.expiresAt.getTime() > now.getTime();
+    if (sentPks.has(r.sharePk)) continue;
+    const live = isLive(r);
     let fetchedAt = r.fetchedAt;
     if (live && !fetchedAt) {
       await recordRecipientFetch(
         db,
-        { recipientId: r.recipientId, sharePk: r.sharePk, viewerId: viewer.id, via: 'share.downloaded' },
+        {
+          recipientId: r.recipientId,
+          sharePk: r.sharePk,
+          viewerId: viewer.id,
+          via: 'share.downloaded',
+        },
         now,
       );
       fetchedAt = now;
@@ -254,7 +263,10 @@ export async function exportAccount(
 
   return {
     user,
-    sent: sentRows.map((r) => ({ ...shape(r, r.markdown), recipients: bySharePk.get(r.sharePk) ?? [] })),
+    sent: sentRows.map((r) => ({
+      ...shape(r, isLive(r) ? r.markdown : null),
+      recipients: bySharePk.get(r.sharePk) ?? [],
+    })),
     received,
   };
 }
