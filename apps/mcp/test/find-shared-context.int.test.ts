@@ -106,11 +106,15 @@ async function share(
   recipients: string[],
   embeddings: EmbeddingProvider | null = fakeEmbeddings,
 ) {
+  // Draft first, then confirm with its draftId, as the real flow does.
+  const args = { title, markdown, recipients };
+  const draft = await callTool(t.db, token, 'share_context', args, embeddings);
+  const { draftId } = draft.structuredContent as { draftId: string };
   const res = await callTool(
     t.db,
     token,
     'share_context',
-    { title, markdown, recipients, confirmed: true },
+    { ...args, confirmed: true, draftId },
     embeddings,
   );
   return (res.structuredContent as { shareId: string }).shareId;

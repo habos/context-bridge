@@ -16,10 +16,19 @@ const env = z.object({
   VOYAGE_API_KEY: z.string().optional(),
   /** Overrides the provider's default model, e.g. voyage-4-lite. */
   EMBEDDING_MODEL: z.string().optional(),
+  /**
+   * Key that signs share drafts (share_context draftId). At least 32 random characters, the same on
+   * every instance. Required in production; unset elsewhere, each process makes its own.
+   */
+  DRAFT_SECRET: z.string().min(32).optional(),
 });
 
 export type McpConfig = z.infer<typeof env>;
 
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): McpConfig {
-  return env.parse(source);
+  const config = env.parse(source);
+  if (!config.DRAFT_SECRET && source.NODE_ENV === 'production') {
+    throw new Error('DRAFT_SECRET must be set in production.');
+  }
+  return config;
 }

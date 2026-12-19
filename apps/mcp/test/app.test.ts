@@ -65,6 +65,29 @@ describe('MCP app', () => {
     expect(tools.find((t) => t.name === 'share_context')?.description).toMatch(/explicitly asked/);
   });
 
+  it('links share_context to the review card and serves it as an MCP Apps view', async () => {
+    const client = await connect('read-only');
+    const { tools } = await client.listTools();
+    expect(tools.find((t) => t.name === 'share_context')?._meta).toEqual({
+      ui: { resourceUri: 'ui://context-bridge/share-review' },
+    });
+    const { resources } = await client.listResources();
+    expect(resources).toContainEqual(
+      expect.objectContaining({
+        uri: 'ui://context-bridge/share-review',
+        mimeType: 'text/html;profile=mcp-app',
+      }),
+    );
+    const { contents } = await client.readResource({ uri: 'ui://context-bridge/share-review' });
+    const html = (contents[0] as { text: string }).text;
+    expect(contents[0]!.mimeType).toBe('text/html;profile=mcp-app');
+    expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
+    // Self-contained: no external scripts, styles or requests, so the host's default CSP fits.
+    expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+href=|https?:\/\/(?!www\.w3\.org)/);
+    // Data from the tool result is inserted as text only.
+    expect(html).not.toMatch(/innerHTML|insertAdjacentHTML|document\.write/);
+  });
+
   it('enforces scopes on every call', async () => {
     const client = await connect('read-only');
     const res = await client.callTool({ name: 'revoke_share', arguments: { shareId: 'k7m2x9qa' } });

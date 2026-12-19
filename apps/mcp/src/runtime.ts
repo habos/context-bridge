@@ -21,6 +21,7 @@ export function buildApp(config: McpConfig = loadConfig()) {
       rateLimiter: postgresRateLimiter(db),
       appUrl: config.AUTH_ISSUER_URL,
       embeddings: embeddingProviderFromEnv(config),
+      ...(config.DRAFT_SECRET ? { draftSecret: config.DRAFT_SECRET } : {}),
     },
   });
 }

@@ -11,5 +11,7 @@ export interface ToolDeps {
   appUrl: string;
   /** Null or absent: search uses full-text only and nothing is embedded. */
   embeddings?: EmbeddingProvider | null;
+  /** Signs share drafts. Unset (development and tests): a random key for this process. */
+  draftSecret?: string;
   now?: () => Date;
 }
