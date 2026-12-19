@@ -9,10 +9,11 @@
  */
 import { createAuthorizationCode, upsertGrant } from '@context-bridge/db';
 import { log, parseScopes, SCOPES, type Scope } from '@context-bridge/shared';
-import { resolveClient, type ResolvedClient } from './clients';
+import { persistClient, resolveClient, type ResolvedClient } from './clients';
 import { AUTHORIZE_PATH, CONSENT_PATH, SIGN_IN_PATH, type OAuthDeps } from './config';
 import { errorPage, redirect } from './http';
 import { isValidCodeChallenge } from './pkce';
+import { enforceRateLimit } from './rate-limit';
 import { matchesRegisteredRedirectUri } from './redirect-uri';
 
 /** The parameters we carry from the client, through sign-in and consent, unchanged. */
@@ -190,6 +191,8 @@ function relayError(
 
 /** GET /oauth/authorize */
 export async function handleAuthorize(deps: OAuthDeps, req: Request): Promise<Response> {
+  const limited = await enforceRateLimit(deps, req, 'authorize');
+  if (limited) return limited;
   const url = new URL(req.url);
   const parsed = await parseAuthorizeRequest(deps, url.searchParams);
   if (!parsed.ok) {
@@ -217,6 +220,8 @@ function isSameOrigin(deps: OAuthDeps, req: Request): boolean {
 
 /** POST /oauth/authorize, from the consent screen (Figma 1.4). */
 export async function handleConsentDecision(deps: OAuthDeps, req: Request): Promise<Response> {
+  const limited = await enforceRateLimit(deps, req, 'authorize');
+  if (limited) return limited;
   if (!isSameOrigin(deps, req))
     return errorPage('This form must be sent from context-bridge.', 403);
   const userId = await deps.getUserId(req);
@@ -260,6 +265,7 @@ export async function handleConsentDecision(deps: OAuthDeps, req: Request): Prom
     return errorPage('Pick at least one permission.', 400);
   }
 
+  await persistClient(deps, r.client);
   const { grantId } = await upsertGrant(deps.db, {
     userId,
     clientId: r.client.id,
