@@ -279,3 +279,141 @@ export async function revokeShareAsSender(
     return existing ? 'already_revoked' : 'not_found';
   });
 }
+
+// ---------------------------------------------------------------------------
+// Dashboard: share detail (metadata, never content) and expiry changes
+// ---------------------------------------------------------------------------
+
+export interface ShareDetail {
+  sharePk: string;
+  shareId: string;
+  role: 'sender' | 'recipient';
+  title: string;
+  type: string;
+  tags: string[];
+  sourceTool: string | null;
+  sender: { name: string; email: string };
+  createdAt: Date;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  /** Sender: every recipient. Recipient: only themselves. */
+  recipients: {
+    id: string;
+    email: string;
+    firstFetchedAt: Date | null;
+    notifiedAt: Date | null;
+  }[];
+  /** Sender only: who did what, newest first. Metadata holds ids and codes only. */
+  audit: { action: string; actorName: string | null; at: Date }[];
+}
+
+/**
+ * Metadata of a share the viewer sent or received, in any status: the dashboard still lists a
+ * revoked or expired share and shows its state (Figma 3.3, 3.3a, 4.2), but never its content.
+ */
+export async function getShareDetail(
+  db: Database,
+  viewer: Viewer,
+  shareId: string,
+): Promise<ShareDetail | null> {
+  const [row] = await db
+    .select({
+      sharePk: shares.id,
+      shareId: shares.shareId,
+      senderId: shares.senderId,
+      createdAt: shares.createdAt,
+      expiresAt: shares.expiresAt,
+      revokedAt: shares.revokedAt,
+      title: contextEntries.title,
+      type: contextEntries.type,
+      tags: contextEntries.tags,
+      sourceTool: contextEntries.sourceTool,
+      senderName: users.name,
+      senderEmail: users.email,
+    })
+    .from(shares)
+    .innerJoin(contextEntries, eq(contextEntries.id, shares.entryId))
+    .innerJoin(users, eq(users.id, shares.senderId))
+    .where(eq(shares.shareId, shareId))
+    .limit(1);
+  if (!row) return null;
+
+  const isSender = row.senderId === viewer.id;
+  const recipients = await db
+    .select({
+      id: shareRecipients.id,
+      email: shareRecipients.email,
+      firstFetchedAt: shareRecipients.firstFetchedAt,
+      notifiedAt: shareRecipients.notifiedAt,
+    })
+    .from(shareRecipients)
+    .where(
+      isSender
+        ? eq(shareRecipients.sharePk, row.sharePk)
+        : and(eq(shareRecipients.sharePk, row.sharePk), recipientIsViewer(viewer)),
+    );
+  if (!isSender && recipients.length === 0) return null;
+
+  const audit = isSender
+    ? await db
+        .select({ action: auditEvents.action, actorName: users.name, at: auditEvents.createdAt })
+        .from(auditEvents)
+        .leftJoin(users, eq(users.id, auditEvents.actorId))
+        .where(eq(auditEvents.sharePk, row.sharePk))
+        .orderBy(desc(auditEvents.createdAt))
+        .limit(200)
+    : [];
+
+  return {
+    sharePk: row.sharePk,
+    shareId: row.shareId,
+    role: isSender ? 'sender' : 'recipient',
+    title: row.title,
+    type: row.type,
+    tags: row.tags,
+    sourceTool: row.sourceTool,
+    sender: { name: row.senderName, email: row.senderEmail },
+    createdAt: row.createdAt,
+    expiresAt: row.expiresAt,
+    revokedAt: row.revokedAt,
+    recipients,
+    audit,
+  };
+}
+
+export type ExpiryChangeResult =
+  | { ok: true; expiresAt: Date }
+  | { ok: false; reason: 'not_found' | 'not_live' };
+
+/**
+ * Sender only, live shares only: a revoked or expired share stays that way. The new date has
+ * already been checked against the 1-year cap by the caller; the database check enforces it too.
+ */
+export async function changeShareExpiry(
+  db: Database,
+  senderId: string,
+  shareId: string,
+  expiresAt: Date,
+  now = new Date(),
+): Promise<ExpiryChangeResult> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ id: shares.id, revokedAt: shares.revokedAt, expiresAt: shares.expiresAt })
+      .from(shares)
+      .where(and(eq(shares.shareId, shareId), eq(shares.senderId, senderId)))
+      .limit(1)
+      .for('update');
+    if (!row) return { ok: false, reason: 'not_found' } as const;
+    if (row.revokedAt || row.expiresAt.getTime() <= now.getTime()) {
+      return { ok: false, reason: 'not_live' } as const;
+    }
+    await tx.update(shares).set({ expiresAt }).where(eq(shares.id, row.id));
+    await tx.insert(auditEvents).values({
+      actorId: senderId,
+      sharePk: row.id,
+      action: 'share.expiry_changed',
+      metadata: { shareId, expiresAt: expiresAt.toISOString() },
+    });
+    return { ok: true, expiresAt } as const;
+  });
+}
