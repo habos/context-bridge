@@ -3,7 +3,7 @@
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
 - User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; 18 Dec 2026: hide step removed from flows 3 and 4, "Filter or sort by status" added to flow 4; every step with a screen names its frame)
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.4: share cancelled state, real share ID format")
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.5: type chips match context types")
   - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
 
 ## Breakpoints
@@ -119,6 +119,10 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 - "Manage in context-bridge" on 2.2 opens the sent share's detail (4.2) at `/sent/<shareId>`.
 - Sample share IDs now use the real format: 8 lowercase Crockford base32 characters, e.g. `k7m2x9qa` (no `cb_` prefix, no dash).
 - Flows 3 and 4 moved down 1051 to fit the 2.2a row; other frame IDs are unchanged.
+
+## What v4.5 changed (19 Dec 2026)
+- Type chips use the labels of `CONTEXT_TYPES` in `packages/shared/src/tools.ts`: Meeting recap, Decision, Spec, Notes, Other. "Meeting notes" became "Meeting recap" and "Plan" became "Notes".
+- Dates in the in-chat card follow the frames: day month year, e.g. "16 Jan 2027".
 
 ## Known gaps
 Loading and error states for share detail, connect, consent and the received view; dark mode.
