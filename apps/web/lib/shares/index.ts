@@ -194,11 +194,11 @@ export async function handleChangeExpiry(
     log.info('share.expiry_changed', { shareId });
     return json({ shareId, expiresAt: outcome.expiresAt.toISOString() });
   }
-  if (outcome.reason === 'not_found') return notFound();
+  if ('message' in outcome) return problem(400, 'invalid_expiry', outcome.message);
   if (outcome.reason === 'not_live') {
     return problem(409, 'not_live', 'A revoked or expired share cannot get a new expiry.');
   }
-  return problem(400, 'invalid_expiry', outcome.message);
+  return notFound();
 }
 
 // ---------------------------------------------------------------------------
