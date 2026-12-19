@@ -8,6 +8,7 @@
 import { and, desc, eq, gt, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { auditEvents, contextEntries, shareRecipients, shares, users } from '../schema';
 import type { Database } from './client';
+import { ExpiryError, resolveExpiry } from '@context-bridge/shared';
 
 export interface Viewer {
   id: string;
@@ -383,22 +384,29 @@ export async function getShareDetail(
 
 export type ExpiryChangeResult =
   | { ok: true; expiresAt: Date }
-  | { ok: false; reason: 'not_found' | 'not_live' };
+  | { ok: false; reason: 'not_found' | 'not_live' }
+  | { ok: false; reason: 'invalid'; message: string };
 
 /**
- * Sender only, live shares only: a revoked or expired share stays that way. The new date has
- * already been checked against the 1-year cap by the caller; the database check enforces it too.
+ * Sender only, live shares only: a revoked or expired share stays that way. The new date must be
+ * in the future and at most 365 days after the share was created (resolveExpiry); the database
+ * check enforces the cap too.
  */
 export async function changeShareExpiry(
   db: Database,
   senderId: string,
   shareId: string,
-  expiresAt: Date,
+  requested: Date,
   now = new Date(),
 ): Promise<ExpiryChangeResult> {
   return db.transaction(async (tx) => {
     const [row] = await tx
-      .select({ id: shares.id, revokedAt: shares.revokedAt, expiresAt: shares.expiresAt })
+      .select({
+        id: shares.id,
+        createdAt: shares.createdAt,
+        revokedAt: shares.revokedAt,
+        expiresAt: shares.expiresAt,
+      })
       .from(shares)
       .where(and(eq(shares.shareId, shareId), eq(shares.senderId, senderId)))
       .limit(1)
@@ -406,6 +414,16 @@ export async function changeShareExpiry(
     if (!row) return { ok: false, reason: 'not_found' } as const;
     if (row.revokedAt || row.expiresAt.getTime() <= now.getTime()) {
       return { ok: false, reason: 'not_live' } as const;
+    }
+    let expiresAt: Date;
+    try {
+      expiresAt = resolveExpiry(row.createdAt, requested);
+    } catch (err) {
+      if (err instanceof ExpiryError) return { ok: false, reason: 'invalid', message: err.message };
+      throw err;
+    }
+    if (expiresAt.getTime() <= now.getTime()) {
+      return { ok: false, reason: 'invalid', message: 'Expiry must be in the future.' } as const;
     }
     await tx.update(shares).set({ expiresAt }).where(eq(shares.id, row.id));
     await tx.insert(auditEvents).values({
