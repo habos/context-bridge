@@ -15,6 +15,7 @@ import { grantedScopes, userIdOf } from './auth';
 import type { ToolDeps } from './tools/deps';
 import { getContext, listShares, revokeShare } from './tools/read-tools';
 import { shareContext } from './tools/share-context';
+import { MCP_APP_MIME_TYPE, SHARE_REVIEW_URI, shareReviewHtml } from './ui/share-review';
 
 function clientNameOf(auth: NonNullable<AuthExtra['authInfo']>): string | null {
   const name = auth.extra?.clientName;
@@ -62,9 +63,11 @@ export function createMcpServer(deps: ToolDeps): McpServer {
     {
       title: 'Share context',
       description:
-        'Send a package of context to other people. Only call this when the user has explicitly asked to share. ' +
-        'Before calling, show the user the drafted markdown, the recipients and the expiry (default 30 days, at most 1 year) ' +
-        'and get an explicit yes; then call with confirmed: true. Use a Send/Edit confirmation card where the client supports one.',
+        'Share a package of context with other people. Only use this when the user has explicitly asked to share. ' +
+        'Step 1: call without confirmed to get a draft; nothing is sent. Show the user the drafted markdown, the recipients ' +
+        'and the expiry (default 30 days, at most 1 year). Clients with interactive UI show a review card with Send, Edit and Cancel. ' +
+        'Step 2: only after the user says yes in chat, call again with the same arguments, confirmed: true and the draftId.',
+      _meta: { ui: { resourceUri: SHARE_REVIEW_URI } },
       inputSchema: shareContextInput,
       annotations: {
         readOnlyHint: false,
@@ -133,6 +136,28 @@ export function createMcpServer(deps: ToolDeps): McpServer {
       },
     },
     guarded('revoke_share', (args, auth) => revokeShare(deps, userIdOf(auth), args)),
+  );
+
+  // MCP Apps view for share_context (Figma 2.1, 2.2, 2.2a). Hosts without MCP Apps ignore it.
+  server.registerResource(
+    'share_review',
+    SHARE_REVIEW_URI,
+    {
+      title: 'Share review card',
+      description: 'Review a drafted share and press Send, Edit or Cancel.',
+      mimeType: MCP_APP_MIME_TYPE,
+      _meta: { ui: { prefersBorder: false } },
+    },
+    async () => ({
+      contents: [
+        {
+          uri: SHARE_REVIEW_URI,
+          mimeType: MCP_APP_MIME_TYPE,
+          text: shareReviewHtml,
+          _meta: { ui: { prefersBorder: false } },
+        },
+      ],
+    }),
   );
 
   return server;

@@ -148,7 +148,7 @@ describe('share_context', () => {
     );
   });
 
-  it('needs the share scope and confirmed: true', async () => {
+  it('needs the share scope, and without confirmed: true only drafts', async () => {
     mailer = memoryMailer();
     const sam = await createUser(t.db);
     const readOnly = await createGrant(t.db, sam, { scopes: ['read'] });
@@ -159,8 +159,12 @@ describe('share_context', () => {
     expect(text(noScope)).toContain('"share" permission');
 
     const sharer = await createGrant(t.db, sam, { scopes: ['share'] });
-    expect((await call(sharer.accessToken, base)).isError).toBe(true);
-    expect((await call(sharer.accessToken, { ...base, confirmed: false })).isError).toBe(true);
+    for (const args of [base, { ...base, confirmed: false }]) {
+      const draft = await call(sharer.accessToken, args);
+      expect(draft.isError).toBeFalsy();
+      expect(text(draft)).toContain('Nothing has been sent');
+      expect(draft.structuredContent).toMatchObject({ state: 'draft' });
+    }
     expect(mailer.sent).toHaveLength(0);
     const mine = await t.db.select().from(schema.shares).where(eq(schema.shares.senderId, sam.id));
     expect(mine).toHaveLength(0);
@@ -266,5 +270,69 @@ describe('postgresRateLimiter', () => {
     expect(await rl.consume('other', opts)).toBe(true);
     now = new Date('2026-12-18T11:00:00Z');
     expect(await rl.consume('k', opts)).toBe(true);
+  });
+
+  it('returns a draft for the review card, then sends it once on confirm', async () => {
+    mailer = memoryMailer();
+    failingFor = new Set();
+    const sam = await createUser(t.db);
+    const { accessToken } = await createGrant(t.db, sam, {
+      scopes: ['share'],
+      clientName: 'Claude',
+    });
+    const args = {
+      title: 'Launch recap',
+      type: 'meeting_recap',
+      tags: ['launch'],
+      markdown: SECRET,
+      recipients: ['Priya@Example.test', 'priya@example.test', 'jordan@example.test'],
+    };
+
+    const draft = await call(accessToken, args);
+    const d = draft.structuredContent as Record<string, unknown>;
+    expect(d).toMatchObject({
+      state: 'draft',
+      title: 'Launch recap',
+      markdown: SECRET,
+      sourceTool: 'Claude',
+      recipients: ['priya@example.test', 'jordan@example.test'],
+      defaultExpiry: true,
+    });
+    expect(d.draftId).toMatch(/^[a-z0-9]{24}$/);
+    expect(text(draft)).toContain(`draftId "${d.draftId as string}"`);
+    expect(text(draft)).not.toContain(SECRET);
+    expect(mailer.sent).toHaveLength(0);
+    expect(
+      await t.db.select().from(schema.shares).where(eq(schema.shares.senderId, sam.id)),
+    ).toHaveLength(0);
+
+    const confirm = { ...args, confirmed: true, draftId: d.draftId };
+    const sent = await call(accessToken, confirm);
+    expect(sent.isError).toBeFalsy();
+    const s = sent.structuredContent as Record<string, unknown>;
+    expect(s).toMatchObject({ state: 'sent', title: 'Launch recap', tags: ['launch'] });
+    expect(s.manageUrl).toBe(`${APP_URL}/sent/${s.shareId as string}`);
+    expect(mailer.sent).toHaveLength(2);
+
+    const again = await call(accessToken, confirm);
+    expect(again.isError).toBe(true);
+    expect(again.structuredContent).toMatchObject({ state: 'already_sent' });
+    expect(mailer.sent).toHaveLength(2);
+    expect(
+      await t.db.select().from(schema.shares).where(eq(schema.shares.senderId, sam.id)),
+    ).toHaveLength(1);
+  });
+
+  it('refuses a bad expiry already at the draft step', async () => {
+    const sam = await createUser(t.db);
+    const { accessToken } = await createGrant(t.db, sam, { scopes: ['share'] });
+    const res = await call(accessToken, {
+      title: 'x',
+      markdown: 'y',
+      recipients: ['a@example.test'],
+      expiresAt: new Date(Date.now() + 400 * 86_400_000).toISOString(),
+    });
+    expect(res.isError).toBe(true);
+    expect(text(res)).toContain('Not sent');
   });
 });
