@@ -3,7 +3,7 @@
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
 - User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; 18 Dec 2026: hide step removed from flows 3 and 4, "Filter or sort by status" added to flow 4; every step with a screen names its frame)
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.8: consent shield copy")
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.9: recipient names only after fetch")
   - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
 
 ## Breakpoints
@@ -135,6 +135,14 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 
 ## What v4.8 changed (22 Dec 2026, from the tech lead)
 - Consent shield line in 1.4, 1.4a and 1.4b: "<tool> can’t send anything until you confirm the draft, and never sees your Google account data." The old "can never send anything without showing it to you first" claimed more than the server can enforce: it checks that only the exact draft given to the AI is sent, but it can't prove the AI showed it to the user.
+
+## What v4.9 changed (22 Dec 2026, from backend PR #47)
+- Privacy rule: a recipient's display name shows only after that recipient has fetched or downloaded that share. Until then the sender sees only their email. This stops anyone from looking up account names by sharing with an address.
+  - 4.1 and 4.1f (Sent list, every width): recipient lines show names for recipients who fetched and emails for the rest, e.g. "To Priya Shah, jordan.lee@example.com".
+  - 4.2 and 4.2a recipient rows: Fetched shows name plus email; Not fetched shows the email as the only line (avatar uses its first letter).
+  - 2.2 confirmation names recipients by email, since nobody has fetched yet.
+- Recipient row name and email truncate to one line with an ellipsis.
+- List subtitles now use `CONTEXT_TYPES` labels too (Meeting recap, Notes, Spec, Other), finishing the v4.5 change.
 
 ## Known gaps
 Loading and error states for share detail, connect and the received view (consent has 1.4c for invalid requests); dark mode.
