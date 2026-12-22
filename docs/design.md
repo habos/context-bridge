@@ -3,7 +3,7 @@
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
 - User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; 18 Dec 2026: hide step removed from flows 3 and 4, "Filter or sort by status" added to flow 4; every step with a screen names its frame)
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.6: share-invite sign-in shows share ID only")
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.8: consent shield copy")
   - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
 
 ## Breakpoints
@@ -47,6 +47,7 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 | 1.4 OAuth consent | 18:633 | 18:691 | 18:749 |
 | 1.4a OAuth consent nothing selected | 18:807 | 18:862 | 18:917 |
 | 1.4b OAuth consent unverified tool (self-registered name, loopback or native redirect) | 33:4687 | 33:4728 | 33:4769 |
+| 1.4c Consent request invalid (unknown client, bad redirect; no buttons) | 38:4806 | 38:4848 | 38:4890 |
 | 2.1 Share review in AI chat (rich card) | 20:970 | – | 20:1077 |
 | 2.1a Share review text fallback | 20:1192 | – | 20:1226 |
 | 2.2 Share sent confirmation | 20:1270 | – | 20:1345 |
@@ -68,7 +69,7 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 | 4.4 Account settings | 25:4088 | 25:4173 | 25:4252 |
 | 4.4a Delete account dialog | 25:4335 | 25:4445 | 25:4546 |
 
-80 frames in total.
+83 frames in total.
 
 ## What v2 changed
 - Mobile first at 360, 768 and 1440 for every dashboard screen.
@@ -128,5 +129,12 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 - 1.1b "Sign in from share invite" reveals nothing beyond the URL. A signed-out visitor at `/received/<shareId>` is unknown, and a share is readable only by its recipients and sender, so the frame no longer shows the sender, title, type, expiry or recipient email.
 - Copy: title "Sign in to open your share"; body "Sign in with Google using the email address the share was sent to. Its content only ever loads in your AI, or as a download you choose."; share summary is one line, "Share ID" (Body strong) plus the ID (Mono); footnote "Use the Google account for the address the share was sent to, so it’s matched to you. We only use Google to sign you in."
 
+## What v4.7 changed (22 Dec 2026, from frontend #6)
+- New 1.4c "Consent request invalid" for authorization requests the server rejects (for example an unknown client or a bad redirect). It shows the Consent card with Logo, Title "Can't connect this AI tool", a Danger banner titled "This connection request isn't valid" whose message is the server's reason (sample: "This AI tool is not registered with context-bridge."), and Small secondary text "Go back to your AI tool and start connecting again." It has no buttons, because the request can't continue.
+- Flows 2 to 4 moved down 1184 to fit the 1.4c row; other frame IDs are unchanged.
+
+## What v4.8 changed (22 Dec 2026, from the tech lead)
+- Consent shield line in 1.4, 1.4a and 1.4b: "<tool> can’t send anything until you confirm the draft, and never sees your Google account data." The old "can never send anything without showing it to you first" claimed more than the server can enforce: it checks that only the exact draft given to the AI is sent, but it can't prove the AI showed it to the user.
+
 ## Known gaps
-Loading and error states for share detail, connect, consent and the received view; dark mode.
+Loading and error states for share detail, connect and the received view (consent has 1.4c for invalid requests); dark mode.
