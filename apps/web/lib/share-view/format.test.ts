@@ -167,3 +167,24 @@ describe('received view copy', () => {
     expect(firstName('', 'a@x.com')).toBe('a@x.com');
   });
 });
+
+describe('connected tools copy', () => {
+  it('describes connection and last use', async () => {
+    const { toolMeta, toolMonogram } = await import('./format');
+    const now = new Date('2026-12-17T18:00:00Z');
+    expect(toolMeta(new Date('2026-12-02T10:00:00Z'), new Date('2026-12-17T14:32:00Z'), now)).toBe(
+      'Connected 2 Dec 2026 · last used today, 14:32',
+    );
+    expect(toolMeta(new Date('2026-12-05T10:00:00Z'), new Date('2026-12-16T09:00:00Z'), now)).toBe(
+      'Connected 5 Dec 2026 · last used 16 Dec 2026',
+    );
+    expect(toolMeta(new Date('2026-12-05T10:00:00Z'), null, now)).toBe(
+      'Connected 5 Dec 2026 · not used yet',
+    );
+    expect([toolMonogram('Claude'), toolMonogram('ChatGPT'), toolMonogram('Cursor')]).toEqual([
+      'C',
+      'G',
+      'Cu',
+    ]);
+  });
+});
