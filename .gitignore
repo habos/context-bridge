@@ -8,3 +8,5 @@ coverage
 next-env.d.ts
 playwright-report
 test-results
+# Written by the Next.js dev server; not ours.
+apps/web/AGENTS.md
