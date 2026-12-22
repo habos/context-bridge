@@ -274,6 +274,67 @@ describe('GET /api/shares/:shareId', () => {
     expect(body.audit.map((a: { action: string }) => a.action)).toContain('share.downloaded');
   });
 
+  it('gives the sender size, tags, source tool and a safe audit trail', async () => {
+    const sam = await createUser(t.db, { name: 'Sam Rivera' });
+    const priya = await createUser(t.db, { name: 'Priya Shah' });
+    const entry = await createEntry(t.db, sam, {
+      title: 'Payments spec',
+      type: 'spec',
+      tags: ['payments'],
+      sourceTool: 'Cursor',
+      markdown: '# Spec\n\nLine 3 with é\n',
+    });
+    const { share } = await createShare(t.db, sam, { entry, recipients: [priya] });
+    await t.db.insert(schema.auditEvents).values([
+      {
+        actorId: sam.id,
+        sharePk: share.id,
+        action: 'share.created',
+        metadata: { shareId: share.shareId, recipients: 1, client: 'Cursor' },
+      },
+      {
+        actorId: priya.id,
+        sharePk: share.id,
+        action: 'share.fetched',
+        metadata: { recipientId: 'r1', client: 'ChatGPT' },
+      },
+    ]);
+    const target = new Date(share.createdAt.getTime() + 40 * DAY).toISOString();
+    await handleChangeExpiry(
+      deps,
+      send('PATCH', `/api/shares/${share.shareId}`, sam.id, { expiresAt: target }),
+      share.shareId,
+    );
+
+    const list = await (
+      await handleListShares(deps, get('/api/shares?direction=sent', sam.id))
+    ).json();
+    expect(list.items[0]).toMatchObject({ tags: ['payments'], sourceTool: 'Cursor', type: 'spec' });
+
+    const body = await (
+      await handleShareDetail(deps, get(`/api/shares/${share.shareId}`, sam.id), share.shareId)
+    ).json();
+    expect(body.size).toEqual({ bytes: Buffer.byteLength('# Spec\n\nLine 3 with é\n'), lines: 4 });
+    const byAction = Object.fromEntries(
+      body.audit.map((a: { action: string; details: unknown; actorName: string }) => [
+        a.action,
+        { details: a.details, actorName: a.actorName },
+      ]),
+    );
+    expect(byAction['share.created']).toEqual({
+      details: { client: 'Cursor' },
+      actorName: 'Sam Rivera',
+    });
+    expect(byAction['share.fetched']).toEqual({
+      details: { client: 'ChatGPT' },
+      actorName: 'Priya Shah',
+    });
+    expect(byAction['share.expiry_changed'].details).toEqual({ expiresAt: target });
+    // Ids and counts in the stored metadata never reach the response.
+    expect(JSON.stringify(body.audit)).not.toMatch(/recipientId|"recipients"|r1/);
+    expect(body).not.toHaveProperty('markdown');
+  });
+
   it('shows a recipient only their own row and no audit trail, even after revoke', async () => {
     const sam = await createUser(t.db);
     const alex = await createUser(t.db);

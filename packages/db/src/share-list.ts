@@ -29,6 +29,8 @@ export interface ShareListItem {
   shareId: string;
   title: string;
   type: string;
+  tags: string[];
+  sourceTool: string | null;
   status: PrimaryStatus;
   fetched: boolean;
   sharedAt: string;
@@ -107,6 +109,8 @@ export async function listShares(
         shareId: r.shareId,
         title: r.title,
         type: r.type,
+        tags: r.tags,
+        sourceTool: r.sourceTool,
         status: primaryStatus(s, now),
         fetched: s.fetched,
         sharedAt: r.createdAt.toISOString(),

@@ -78,7 +78,10 @@ describe('get_context', () => {
       markdown: 'Ship pricing first.',
     });
     const { share } = await createShare(t.db, sam, { entry, recipients: [alex] });
-    const { accessToken } = await createGrant(t.db, alex, { scopes: ['read'] });
+    const { accessToken } = await createGrant(t.db, alex, {
+      scopes: ['read'],
+      clientName: 'ChatGPT',
+    });
 
     const res = await callTool(t.db, accessToken, 'get_context', {
       shareId: share.shareId.toUpperCase(),
@@ -118,6 +121,7 @@ describe('get_context', () => {
         ),
       );
     expect(audits).toHaveLength(1);
+    expect(audits[0]!.metadata).toMatchObject({ client: 'ChatGPT' });
   });
 
   it('cannot be tricked into closing the content block early', async () => {

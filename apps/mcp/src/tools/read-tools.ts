@@ -43,6 +43,7 @@ export async function getContext(
   deps: ToolDeps,
   userId: string,
   input: GetContextInput,
+  clientName: string | null = null,
 ): Promise<CallToolResult> {
   const now = deps.now?.() ?? new Date();
   const shareId = normalizeShareId(input.shareId);
@@ -58,6 +59,7 @@ export async function getContext(
         sharePk: share.sharePk,
         viewerId: userId,
         via: 'share.fetched',
+        client: clientName,
       },
       now,
     );

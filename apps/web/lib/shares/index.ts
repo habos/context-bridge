@@ -150,10 +150,12 @@ export async function handleShareDetail(
     })),
     ...(detail.role === 'sender'
       ? {
+          size: detail.size,
           audit: detail.audit.map((a) => ({
             action: a.action,
             actorName: a.actorName,
             at: a.at.toISOString(),
+            details: a.details,
           })),
         }
       : {}),
