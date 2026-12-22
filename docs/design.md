@@ -3,7 +3,7 @@
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
 - User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; 18 Dec 2026: hide step removed from flows 3 and 4, "Filter or sort by status" added to flow 4; every step with a screen names its frame)
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.10: sent empty, search no matches, revoke confirm, revoked detail")
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.11: AI tools empty state, export file name only")
   - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
 
 ## Breakpoints
@@ -70,10 +70,11 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 | 4.2b Revoke confirmation (inline in the Revoke card) | 41:5426 | 41:5597 | 41:5782 |
 | 4.2c Revoked share detail (read-only expiry, no Revoke card) | 41:5972 | 41:6118 | 41:6284 |
 | 4.3 Connected AI tools (one tool in edit-scopes state) | 25:3592 | 25:3766 | 25:3925 |
+| 4.3a Connected AI tools empty | 42:5733 | 42:5809 | 42:5905 |
 | 4.4 Account settings | 25:4088 | 25:4173 | 25:4252 |
 | 4.4a Delete account dialog | 25:4335 | 25:4445 | 25:4546 |
 
-95 frames in total.
+98 frames in total.
 
 ## What v2 changed
 - Mobile first at 360, 768 and 1440 for every dashboard screen.
@@ -154,6 +155,13 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 - 4.2b Revoke confirmation: pressing "Revoke share" turns the Revoke card into an inline confirm: "Revoke this share?", "Both recipients lose access straight away. This can’t be undone.", Ghost "Cancel" and Destructive "Yes, revoke". Use "the recipient" for one recipient. The copy never names recipients, because of the v4.9 name rule; the 4.2 and 4.2a Revoke card copy changed to "Both recipients" for the same reason.
 - 4.2c Revoked or expired share detail: status badge Revoked (danger) or Expired (neutral), no Revoke card, and a read-only Expiry card: "Revoked on 22 Dec 2026, 17:10 UTC. Recipients can no longer fetch or download it." or "Expired on 30 Nov 2026. Recipients can no longer fetch or download it." The audit trail gets a "Revoked by <you>" event. Times show in UTC for now.
 - Flow 4 rows below 4.1f and 4.2a moved down; existing frame IDs are unchanged.
+
+## What v4.11 changed (22 Dec 2026, from frontend #14)
+- 4.3a Connected AI tools empty: shared empty-state card with the plug icon, "No AI tools connected yet", "Connect Claude, ChatGPT, Gemini or Cursor, then ask it to share context with someone or to fetch what was shared with you." The header keeps "Connect an AI tool".
+- 1.2 Dashboard empty state shows only while the user has no shares and no connected tools. With a tool connected but no shares, Shares shows the normal tabs with 4.1g (Sent empty) and 4.1c (Received empty).
+- 4.4 and 4.4a export line shows the file name only (`context-bridge-export-<date>.zip`); the size isn't known before the zip is generated.
+- 1.3 Connect an AI tool, waiting row: the page polls for a new grant and opens Connected AI tools (`/tools`) as soon as the tool connects. Cancel goes back to `/tools`.
+- The 4.4 rows moved down 1198 to fit the 4.3a row; frame IDs are unchanged.
 
 ## Known gaps
 Loading and error states for share detail, connect and the received view (consent has 1.4c for invalid requests); dark mode.
