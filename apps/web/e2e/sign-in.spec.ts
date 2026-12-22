@@ -2,18 +2,66 @@ import { expect, GOOGLE_STUB_TITLE, test } from './fixtures';
 import { createSession, createUser } from '@context-bridge/testing';
 import { E2E_ENV } from './env';
 
-/**
- * Smoke tests for sign-in. When the sign-in screen (Figma 1.1, issue #5) lands, the first test
- * should click its "Continue with Google" button instead of calling the API directly.
- */
+/** Sign-in screens (Figma 1.1, 1.1a, 1.1b; issue #5) and the session behind them. */
 
-test('the sign-in page loads without errors', async ({ page }) => {
+test('a signed-out visitor is sent to the sign-in screen without errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.name));
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('context-bridge');
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to context-bridge');
   expect(errors).toEqual([]);
+});
+
+test('Continue with Google goes to Google and asks to come back to the requested page', async ({
+  page,
+}) => {
+  const started = page.waitForRequest('**/api/auth/sign-in/social');
+  await page.goto('/sign-in?callbackURL=%2Ftools');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  const body = (await started).postDataJSON() as Record<string, string>;
+  expect(body).toMatchObject({ provider: 'google', callbackURL: '/tools' });
+  expect(body.errorCallbackURL).toBe('/sign-in?error=google&callbackURL=%2Ftools');
+  await expect(page).toHaveTitle(GOOGLE_STUB_TITLE);
+});
+
+test('a failed Google sign-in shows the error banner (1.1a)', async ({ page }) => {
+  await page.goto('/sign-in?error=access_denied');
+  await expect(page.getByRole('alert')).toContainText("Sign-in didn't finish");
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
+});
+
+test('an email notice link shows the share ID only (1.1b)', async ({ page }) => {
+  await page.goto('/received/K7M2X9QA');
+  await expect(page).toHaveURL(/\/sign-in\?callbackURL=%2Freceived%2FK7M2X9QA$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to open your share');
+  await expect(page.getByText('k7m2x9qa', { exact: true })).toBeVisible();
+});
+
+test('a callbackURL to another site is ignored', async ({ page }) => {
+  const started = page.waitForRequest('**/api/auth/sign-in/social');
+  await page.goto('/sign-in?callbackURL=https%3A%2F%2Fevil.example%2F');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  expect((await started).postDataJSON()).toMatchObject({ callbackURL: '/' });
+});
+
+test('a signed-in user lands on the dashboard, and sign-in sends them on', async ({
+  page,
+  signIn,
+}) => {
+  const user = await signIn();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shares');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main' })
+      .filter({ visible: true })
+      .getByRole('link', { name: /Shares/ }),
+  ).toHaveAttribute('aria-current', 'page');
+  await page.goto('/sign-in?callbackURL=%2F');
+  await expect(page).toHaveURL(/\/$/);
+  expect(user.email).toContain('@');
 });
 
 test('starting Google sign-in sends the browser to Google with our client and callback', async ({
