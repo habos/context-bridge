@@ -153,3 +153,17 @@ describe('expiry editor', () => {
     expect(daysAfterSharing(SHARED, '2027-01-16T23:59:00Z')).toBeNull();
   });
 });
+
+describe('received view copy', () => {
+  it('counts days to expiry and builds the sample prompt', async () => {
+    const { expiresIn, samplePrompt, firstName } = await import('./format');
+    const now = new Date('2026-12-17T09:00:00Z');
+    expect(expiresIn('2027-01-11T09:15:00Z', now)).toBe('11 Jan 2027 (in 26 days)');
+    expect(expiresIn('2026-12-18T08:00:00Z', now)).toBe('18 Dec 2026 (in 1 day)');
+    expect(samplePrompt('Jordan Lee', 'Payments API spec', '4tnm2nq8')).toBe(
+      'Get the context Jordan Lee shared with me about the Payments API spec (share ID 4tnm2nq8)',
+    );
+    expect(firstName('Alex Morgan', 'a@x.com')).toBe('Alex');
+    expect(firstName('', 'a@x.com')).toBe('a@x.com');
+  });
+});
