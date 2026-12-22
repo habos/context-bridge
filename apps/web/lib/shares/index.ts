@@ -79,6 +79,8 @@ const listQuery = z.object({
   sort: z.enum(SORT_OPTIONS).default('newest'),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
+  /** Title search. Metadata only; never logged. */
+  q: z.string().trim().max(100).optional(),
 });
 
 export async function handleListShares(deps: ShareRouteDeps, req: Request): Promise<Response> {
@@ -142,6 +144,7 @@ export async function handleShareDetail(
     revokedAt: detail.revokedAt?.toISOString() ?? null,
     recipients: detail.recipients.map((r) => ({
       email: r.email,
+      name: r.name,
       fetchedAt: r.firstFetchedAt?.toISOString() ?? null,
       notifiedAt: r.notifiedAt?.toISOString() ?? null,
     })),

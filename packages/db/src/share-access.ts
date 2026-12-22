@@ -154,8 +154,11 @@ export interface ShareListRow {
   expiresAt: Date;
   revokedAt: Date | null;
   sender: { id: string; name: string; email: string };
-  /** Sent list: every recipient. Received list: the viewer only. */
-  recipients: { email: string; firstFetchedAt: Date | null }[];
+  /**
+   * Sent list: every recipient. Received list: the viewer only. `name` is the display name of the
+   * account the row is linked to, null for an address without one.
+   */
+  recipients: { email: string; name: string | null; firstFetchedAt: Date | null }[];
 }
 
 /** Upper bound on rows one list call considers; paging happens over this window. */
@@ -205,9 +208,11 @@ export async function listShareRows(
     .select({
       sharePk: shareRecipients.sharePk,
       email: shareRecipients.email,
+      name: users.name,
       firstFetchedAt: shareRecipients.firstFetchedAt,
     })
     .from(shareRecipients)
+    .leftJoin(users, eq(users.id, shareRecipients.userId))
     .where(
       direction === 'sent'
         ? inArray(
@@ -225,7 +230,7 @@ export async function listShareRows(
   const bySharePk = new Map<string, ShareListRow['recipients']>();
   for (const r of recipientRows) {
     const list = bySharePk.get(r.sharePk) ?? [];
-    list.push({ email: r.email, firstFetchedAt: r.firstFetchedAt });
+    list.push({ email: r.email, name: r.name, firstFetchedAt: r.firstFetchedAt });
     bySharePk.set(r.sharePk, list);
   }
 
@@ -301,6 +306,8 @@ export interface ShareDetail {
   recipients: {
     id: string;
     email: string;
+    /** Display name of the linked account, or null. */
+    name: string | null;
     firstFetchedAt: Date | null;
     notifiedAt: Date | null;
   }[];
@@ -344,10 +351,12 @@ export async function getShareDetail(
     .select({
       id: shareRecipients.id,
       email: shareRecipients.email,
+      name: users.name,
       firstFetchedAt: shareRecipients.firstFetchedAt,
       notifiedAt: shareRecipients.notifiedAt,
     })
     .from(shareRecipients)
+    .leftJoin(users, eq(users.id, shareRecipients.userId))
     .where(
       isSender
         ? eq(shareRecipients.sharePk, row.sharePk)

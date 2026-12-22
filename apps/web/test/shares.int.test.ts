@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { schema, type Database } from '@context-bridge/db';
 import {
+  createEntry,
   createShare,
   createTestDatabase,
   createUser,
@@ -159,6 +160,47 @@ describe('GET /api/shares', () => {
     expect(JSON.stringify(body)).not.toContain(other.email);
   });
 
+  it('searches titles case-insensitively, with counts for the matches only', async () => {
+    const sam = await createUser(t.db);
+    const launch = await createEntry(t.db, sam, { title: 'Q3 Launch recap' });
+    const other = await createEntry(t.db, sam, { title: 'Hiring plan' });
+    await createShare(t.db, sam, { entry: launch });
+    await revokedShare(t.db, sam, { entry: other });
+    const body = await (
+      await handleListShares(deps, get('/api/shares?direction=sent&q=%20launch%20', sam.id))
+    ).json();
+    expect(body.items.map((i: { title: string }) => i.title)).toEqual(['Q3 Launch recap']);
+    expect(body.counts.all).toBe(1);
+    expect(body.counts.revoked).toBe(0);
+    const tooLong = await handleListShares(deps, get(`/api/shares?q=${'x'.repeat(101)}`, sam.id));
+    expect(tooLong.status).toBe(400);
+  });
+
+  it('names recipients that have an account, and leaves others null', async () => {
+    const sam = await createUser(t.db, { name: 'Sam Rivera' });
+    const priya = await createUser(t.db, { name: 'Priya Shah' });
+    const { share } = await createShare(t.db, sam, { recipients: [priya, 'pat@example.test'] });
+    const list = await (
+      await handleListShares(deps, get('/api/shares?direction=sent', sam.id))
+    ).json();
+    expect(list.items[0].recipients).toEqual(
+      expect.arrayContaining([
+        { email: priya.email, name: 'Priya Shah', fetchedAt: null },
+        { email: 'pat@example.test', name: null, fetchedAt: null },
+      ]),
+    );
+    const detail = await (
+      await handleShareDetail(deps, get(`/api/shares/${share.shareId}`, sam.id), share.shareId)
+    ).json();
+    expect(detail.recipients).toEqual(
+      expect.arrayContaining([expect.objectContaining({ email: priya.email, name: 'Priya Shah' })]),
+    );
+    const received = await (
+      await handleListShares(deps, get('/api/shares?direction=received', priya.id))
+    ).json();
+    expect(received.items[0].sender.name).toBe('Sam Rivera');
+  });
+
   it('pages with a cursor and refuses a bad one', async () => {
     const sam = await createUser(t.db);
     for (let i = 0; i < 3; i++) await createShare(t.db, sam);
@@ -223,7 +265,9 @@ describe('GET /api/shares/:shareId', () => {
       await handleShareDetail(deps, get(`/api/shares/${share.shareId}`, alex.id), share.shareId)
     ).json();
     expect(body.status).toBe('revoked');
-    expect(body.recipients).toEqual([{ email: alex.email, fetchedAt: null, notifiedAt: null }]);
+    expect(body.recipients).toEqual([
+      { email: alex.email, name: alex.name, fetchedAt: null, notifiedAt: null },
+    ]);
     expect(body).not.toHaveProperty('audit');
   });
 
