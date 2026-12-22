@@ -1,75 +1,112 @@
 /**
- * PLACEHOLDER consent screen so the OAuth flow works end to end. The frontend role replaces the
- * markup with Figma 1.4 and 1.4a (issue #6); keep the data contract:
+ * Frames 1.4 OAuth consent, 1.4a nothing selected and 1.4b unverified tool (Screens v4.2+).
+ * Data contract from the authorization server (lib/oauth, issue #4 and PR #21):
  * - `loadConsentRequest` validates the query string and returns the client and requested scopes,
- * - always show `redirect` (where the code goes); when `client.verified` is false, label the
- *   client name as unverified, because a registering app can call itself anything,
+ * - the return line follows `redirect.kind`; the "Unverified name" badge and warning banner
+ *   follow `client.verified` (a self-registered client can call itself anything),
  * - the form POSTs `hiddenFields`, `decision=allow|deny` and one `granted_scope` per ticked box
  *   to `action` (/oauth/authorize).
  */
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { Avatar } from '@/components/avatar';
+import { Badge } from '@/components/badge';
+import { Banner } from '@/components/banner';
+import { ConsentForm } from '@/components/consent/consent-form';
+import { Icon } from '@/components/icon';
+import { Logo } from '@/components/logo';
 import { getOAuth } from '@/lib/oauth-server';
 import { loadConsentRequest, SIGN_IN_PATH } from '@/lib/oauth';
+import { getSessionUser } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'Connect an AI tool · context-bridge' };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function Card({ children }: { children: ReactNode }) {
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-6 md:px-8 md:py-12">
+      <div className="flex w-full flex-col gap-5 rounded-lg border border-border-default bg-bg-surface p-5 md:w-120 md:p-8">
+        <Logo />
+        {children}
+      </div>
+    </main>
+  );
+}
 
 export default async function ConsentPage({ searchParams }: { searchParams: SearchParams }) {
   const query = new URLSearchParams();
   for (const [k, v] of Object.entries(await searchParams)) {
     for (const item of Array.isArray(v) ? v : v === undefined ? [] : [v]) query.append(k, item);
   }
-  const deps = getOAuth();
-  const userId = await deps.getUserId(
-    new Request(deps.config.issuer, { headers: await headers() }),
-  );
-  if (!userId) {
+  const user = await getSessionUser();
+  if (!user) {
     redirect(`${SIGN_IN_PATH}?callbackURL=${encodeURIComponent(`/oauth/consent?${query}`)}`);
   }
+  // Read the request headers so this page is never cached or prerendered.
+  await headers();
 
-  const consent = await loadConsentRequest(deps, query);
+  const consent = await loadConsentRequest(getOAuth(), query);
   if (!consent.ok) {
     return (
-      <main className="mx-auto max-w-xl px-4 py-6">
-        <h1 className="type-heading">Can&apos;t connect this AI tool</h1>
-        <p className="type-body text-text-secondary">{consent.message}</p>
-      </main>
+      <Card>
+        <h1 className="type-title text-text-primary">Can&apos;t connect this AI tool</h1>
+        <Banner title="This connection request isn't valid" message={consent.message} />
+        <p className="type-small text-text-secondary">
+          Go back to your AI tool and start connecting again.
+        </p>
+      </Card>
     );
   }
 
+  const { client, redirect: back } = consent;
+  const name = client.name;
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-6">
-      <h1 className="type-heading">
-        Allow {consent.client.name}
-        {consent.client.verified ? ` (${consent.client.host})` : ' (unverified name)'} to use
-        context-bridge?
+    <Card>
+      <h1 className="type-title text-text-primary">
+        {client.verified ? name : `“${name}”`} wants to access your context-bridge account
       </h1>
-      <p className="type-body text-text-secondary">
-        {consent.redirect.kind === 'website'
-          ? `You will be sent back to ${consent.redirect.host}. Only allow this if you started connecting an AI tool there.`
-          : 'You will be sent back to an app on this device.'}
-      </p>
-      <form method="post" action={consent.action} className="flex flex-col gap-3">
-        {Object.entries(consent.hiddenFields).map(([k, v]) => (
-          <input key={k} type="hidden" name={k} value={v} />
-        ))}
-        {consent.requestedScopes.map((s) => (
-          <label key={s} className="flex items-center gap-2">
-            <input type="checkbox" name="granted_scope" value={s} defaultChecked />
-            {s}
-          </label>
-        ))}
-        <div className="flex gap-2">
-          <button type="submit" name="decision" value="allow">
-            Allow
-          </button>
-          <button type="submit" name="decision" value="deny">
-            Cancel
-          </button>
+      <div className="flex flex-col gap-1">
+        <p className="flex items-center gap-2">
+          <span className="type-body-strong text-text-primary">
+            {client.verified && client.host ? `${name} (${client.host})` : name}
+          </span>
+          {client.verified ? null : <Badge tone="warning" label="Unverified name" />}
+        </p>
+        <p className="type-small text-text-secondary">
+          {back.kind === 'website'
+            ? `Will return to ${back.host}`
+            : 'Will return to an app on this device'}
+        </p>
+      </div>
+      {client.verified ? null : (
+        <Banner
+          tone="warning"
+          title="Check this is the tool you are connecting"
+          message={`This tool named itself “${name}”, so context-bridge can’t confirm who it is. Only allow access if you started connecting it just now.`}
+        />
+      )}
+      <div className="flex items-center gap-2">
+        <Avatar name={user.name} email={user.email} />
+        <p className="type-small min-w-0 flex-1 text-text-secondary">Signed in as {user.email}</p>
+      </div>
+      <ConsentForm
+        action={consent.action}
+        hiddenFields={consent.hiddenFields}
+        requestedScopes={consent.requestedScopes}
+        toolName={name}
+      >
+        <div className="flex items-start gap-2">
+          <Icon name="shield" />
+          <p className="type-small min-w-0 flex-1 text-text-secondary">
+            {name} can never send anything without showing it to you first, and never sees your
+            Google account data.
+          </p>
         </div>
-      </form>
-    </main>
+      </ConsentForm>
+    </Card>
   );
 }

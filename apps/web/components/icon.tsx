@@ -7,13 +7,16 @@ export type IconName =
   | 'alert-circle'
   | 'arrow-up-down'
   | 'chevron-down'
+  | 'check'
   | 'chevron-right'
+  | 'clock-warning'
   | 'copy'
   | 'inbox'
   | 'search'
+  | 'shield'
   | 'tools';
 
-export function Icon({ name, size = 20 }: { name: IconName; size?: 16 | 20 }) {
+export function Icon({ name, size = 20 }: { name: IconName; size?: 14 | 16 | 20 }) {
   return (
     // Decorative: every icon sits next to text that names the action.
     <img
