@@ -278,3 +278,20 @@ export function revokeAudience(count: number): string {
   if (count === 2) return 'Both recipients';
   return `All ${count} recipients`;
 }
+
+/** "11 Jan 2027 (in 25 days)" for a live share's expiry (Figma 3.2). */
+export function expiresIn(expiresAt: string | Date, now: Date): string {
+  const days = Math.ceil((new Date(expiresAt).getTime() - now.getTime()) / DAY_MS);
+  const rel = days <= 0 ? 'today' : days === 1 ? 'in 1 day' : `in ${days} days`;
+  return `${formatDate(expiresAt)} (${rel})`;
+}
+
+/** The prompt a recipient pastes into their AI (Figma 3.2, Option 1). */
+export function samplePrompt(senderName: string, title: string, shareId: string): string {
+  return `Get the context ${senderName} shared with me about the ${title} (share ID ${shareId})`;
+}
+
+/** "Alex" from "Alex Morgan"; the email when there is no name. */
+export function firstName(name: string, email: string): string {
+  return name.trim().split(/\s+/)[0] || email;
+}

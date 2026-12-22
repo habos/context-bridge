@@ -16,6 +16,8 @@ export type IconName =
   | 'clock-warning'
   | 'copy'
   | 'copy-muted'
+  | 'download'
+  | 'download-on-accent'
   | 'inbox'
   | 'mail'
   | 'refresh'

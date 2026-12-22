@@ -90,3 +90,30 @@ export async function loadSentShare(user: SessionUser, shareId: string, now = ne
     ),
   };
 }
+
+/**
+ * Share detail for one of its recipients (Figma 3.2, 3.3, 3.3a). `sender` when the viewer sent it,
+ * so the page can send them to /sent/<id>; null for anyone else, so the page can 404.
+ */
+export async function loadReceivedShare(user: SessionUser, shareId: string, now = new Date()) {
+  const db = getDb();
+  const viewer = await getViewer(db, user.id);
+  if (!viewer) return null;
+  const detail = await getShareDetail(db, viewer, shareId);
+  if (!detail) return null;
+  if (detail.role === 'sender') return 'sender' as const;
+  const mine = detail.recipients[0] ?? null;
+  return {
+    ...detail,
+    fetchedAt: mine?.firstFetchedAt ?? null,
+    status: primaryStatus(
+      {
+        createdAt: detail.createdAt,
+        expiresAt: detail.expiresAt,
+        revokedAt: detail.revokedAt,
+        fetched: !!mine?.firstFetchedAt,
+      },
+      now,
+    ),
+  };
+}
