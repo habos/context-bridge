@@ -347,6 +347,21 @@ describe('GET /api/shares/:shareId', () => {
       { email: alex.email, name: null, fetchedAt: null, notifiedAt: null },
     ]);
     expect(body).not.toHaveProperty('audit');
+    expect(body).not.toHaveProperty('size');
+  });
+
+  it('shows a recipient the size only while the share is live', async () => {
+    const sam = await createUser(t.db);
+    const alex = await createUser(t.db);
+    const detailFor = async (shareId: string) =>
+      (await handleShareDetail(deps, get(`/api/shares/${shareId}`, alex.id), shareId)).json();
+    const entry = await createEntry(t.db, sam, { markdown: 'one\ntwo' });
+    const { share: live } = await createShare(t.db, sam, { entry, recipients: [alex] });
+    const { share: expired } = await expiredShare(t.db, sam, { recipients: [alex] });
+    const liveBody = await detailFor(live.shareId);
+    expect(liveBody.size).toEqual({ bytes: 7, lines: 2 });
+    expect(liveBody).not.toHaveProperty('audit');
+    expect(await detailFor(expired.shareId)).not.toHaveProperty('size');
   });
 
   it('answers the same 404 for a stranger, an unknown ID and a malformed ID', async () => {

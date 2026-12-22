@@ -121,6 +121,7 @@ export async function handleShareDetail(
   if (!detail) return notFound();
   const t = now(deps);
   const fetched = detail.recipients.some((r) => r.firstFetchedAt !== null);
+  const live = detail.revokedAt === null && detail.expiresAt.getTime() > t.getTime();
   return json({
     shareId: detail.shareId,
     role: detail.role,
@@ -148,9 +149,10 @@ export async function handleShareDetail(
       fetchedAt: r.firstFetchedAt?.toISOString() ?? null,
       notifiedAt: r.notifiedAt?.toISOString() ?? null,
     })),
+    // A recipient sees the size next to Download only while the share is live.
+    ...(detail.role === 'sender' || live ? { size: detail.size } : {}),
     ...(detail.role === 'sender'
       ? {
-          size: detail.size,
           audit: detail.audit.map((a) => ({
             action: a.action,
             actorName: a.actorName,
