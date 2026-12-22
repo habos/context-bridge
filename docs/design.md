@@ -3,7 +3,7 @@
 Owner: ui-ux agent (see `.claude/skills/figma-ownership/SKILL.md`).
 
 - User flows (FigJam): https://www.figma.com/board/IA9A3LdSmVh0suVHVcymeX (flows 1 to 4, regenerated 17 Dec 2026; flow 3 replaced in place for recipient download; 18 Dec 2026: hide step removed from flows 3 and 4, "Filter or sort by status" added to flow 4; every step with a screen names its frame)
-- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.5: type chips match context types")
+- Screens (Design): https://www.figma.com/design/1jGc4ngUvRFMWeeeiAmClB (version "Screens v4.6: share-invite sign-in shows share ID only")
   - Pages: `Foundations`, `Screens` (one section per flow), `Archive · Screens v1` (old v1 frames, do not build from them)
 
 ## Breakpoints
@@ -123,6 +123,10 @@ Components: button, Google button, input, tab, nav item, nav sidebar, avatar, lo
 ## What v4.5 changed (19 Dec 2026)
 - Type chips use the labels of `CONTEXT_TYPES` in `packages/shared/src/tools.ts`: Meeting recap, Decision, Spec, Notes, Other. "Meeting notes" became "Meeting recap" and "Plan" became "Notes".
 - Dates in the in-chat card follow the frames: day month year, e.g. "16 Jan 2027".
+
+## What v4.6 changed (22 Dec 2026, from frontend #5)
+- 1.1b "Sign in from share invite" reveals nothing beyond the URL. A signed-out visitor at `/received/<shareId>` is unknown, and a share is readable only by its recipients and sender, so the frame no longer shows the sender, title, type, expiry or recipient email.
+- Copy: title "Sign in to open your share"; body "Sign in with Google using the email address the share was sent to. Its content only ever loads in your AI, or as a download you choose."; share summary is one line, "Share ID" (Body strong) plus the ID (Mono); footnote "Use the Google account for the address the share was sent to, so it’s matched to you. We only use Google to sign you in."
 
 ## Known gaps
 Loading and error states for share detail, connect, consent and the received view; dark mode.
