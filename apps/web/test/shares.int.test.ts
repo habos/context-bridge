@@ -176,27 +176,44 @@ describe('GET /api/shares', () => {
     expect(tooLong.status).toBe(400);
   });
 
-  it('names recipients that have an account, and leaves others null', async () => {
+  it('names a recipient only after they have fetched, so accounts cannot be probed', async () => {
     const sam = await createUser(t.db, { name: 'Sam Rivera' });
     const priya = await createUser(t.db, { name: 'Priya Shah' });
-    const { share } = await createShare(t.db, sam, { recipients: [priya, 'pat@example.test'] });
-    const list = await (
-      await handleListShares(deps, get('/api/shares?direction=sent', sam.id))
-    ).json();
-    expect(list.items[0].recipients).toEqual(
-      expect.arrayContaining([
-        { email: priya.email, name: 'Priya Shah', fetchedAt: null },
-        { email: 'pat@example.test', name: null, fetchedAt: null },
-      ]),
-    );
-    const detail = await (
-      await handleShareDetail(deps, get(`/api/shares/${share.shareId}`, sam.id), share.shareId)
-    ).json();
-    expect(detail.recipients).toEqual(
-      expect.arrayContaining([expect.objectContaining({ email: priya.email, name: 'Priya Shah' })]),
-    );
+    const jordan = await createUser(t.db, { name: 'Jordan Lee' });
+    const { share } = await createShare(t.db, sam, {
+      recipients: [priya, jordan, 'pat@example.test'],
+    });
+    const names = async () => {
+      const list = await (
+        await handleListShares(deps, get('/api/shares?direction=sent', sam.id))
+      ).json();
+      const detail = await (
+        await handleShareDetail(deps, get(`/api/shares/${share.shareId}`, sam.id), share.shareId)
+      ).json();
+      const pick = (rs: { email: string; name: string | null }[]) =>
+        Object.fromEntries(rs.map((r) => [r.email, r.name]));
+      return { list: pick(list.items[0].recipients), detail: pick(detail.recipients) };
+    };
+
+    // Before any fetch: no names, even for addresses that have an account.
+    const before = await names();
+    for (const view of [before.list, before.detail]) {
+      expect(view).toEqual({ [priya.email]: null, [jordan.email]: null, 'pat@example.test': null });
+    }
+
+    // Priya downloads it: her name appears; Jordan's still does not.
+    expect(await download(t.db, priya.id, share.shareId)).not.toBeNull();
+    const after = await names();
+    for (const view of [after.list, after.detail]) {
+      expect(view).toEqual({
+        [priya.email]: 'Priya Shah',
+        [jordan.email]: null,
+        'pat@example.test': null,
+      });
+    }
+
     const received = await (
-      await handleListShares(deps, get('/api/shares?direction=received', priya.id))
+      await handleListShares(deps, get('/api/shares?direction=received', jordan.id))
     ).json();
     expect(received.items[0].sender.name).toBe('Sam Rivera');
   });
@@ -266,7 +283,7 @@ describe('GET /api/shares/:shareId', () => {
     ).json();
     expect(body.status).toBe('revoked');
     expect(body.recipients).toEqual([
-      { email: alex.email, name: alex.name, fetchedAt: null, notifiedAt: null },
+      { email: alex.email, name: null, fetchedAt: null, notifiedAt: null },
     ]);
     expect(body).not.toHaveProperty('audit');
   });

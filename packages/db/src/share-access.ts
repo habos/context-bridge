@@ -145,6 +145,14 @@ export async function recordRecipientFetch(
 // Lists (metadata only, never content)
 // ---------------------------------------------------------------------------
 
+/**
+ * A recipient's account display name, shown only once they have fetched or downloaded the share.
+ * Before that it stays null, so a sender cannot probe whether an address has an account.
+ */
+export function nameOnceFetched(r: { name: string | null; firstFetchedAt: Date | null }) {
+  return r.firstFetchedAt ? r.name : null;
+}
+
 export interface ShareListRow {
   sharePk: string;
   shareId: string;
@@ -155,8 +163,7 @@ export interface ShareListRow {
   revokedAt: Date | null;
   sender: { id: string; name: string; email: string };
   /**
-   * Sent list: every recipient. Received list: the viewer only. `name` is the display name of the
-   * account the row is linked to, null for an address without one.
+   * Sent list: every recipient. Received list: the viewer only. `name`: see `nameOnceFetched`.
    */
   recipients: { email: string; name: string | null; firstFetchedAt: Date | null }[];
 }
@@ -230,7 +237,7 @@ export async function listShareRows(
   const bySharePk = new Map<string, ShareListRow['recipients']>();
   for (const r of recipientRows) {
     const list = bySharePk.get(r.sharePk) ?? [];
-    list.push({ email: r.email, name: r.name, firstFetchedAt: r.firstFetchedAt });
+    list.push({ email: r.email, name: nameOnceFetched(r), firstFetchedAt: r.firstFetchedAt });
     bySharePk.set(r.sharePk, list);
   }
 
@@ -306,7 +313,7 @@ export interface ShareDetail {
   recipients: {
     id: string;
     email: string;
-    /** Display name of the linked account, or null. */
+    /** Display name of the linked account once the recipient has fetched; null before. */
     name: string | null;
     firstFetchedAt: Date | null;
     notifiedAt: Date | null;
@@ -363,6 +370,7 @@ export async function getShareDetail(
         : and(eq(shareRecipients.sharePk, row.sharePk), recipientIsViewer(viewer)),
     );
   if (!isSender && recipients.length === 0) return null;
+  for (const r of recipients) r.name = nameOnceFetched(r);
 
   const audit = isSender
     ? await db
