@@ -50,7 +50,7 @@ test('an expired share shows the expiry banner (3.3a)', async ({ page, db, signI
   const createdAt = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
   const { share } = await createShare(db, sender, { recipients: [me], createdAt });
   await page.goto(`/received/${share.shareId}`);
-  await expect(page.getByText(/This share expired on/)).toBeVisible();
+  await expect(page.getByText(/^This share expired on/)).toBeVisible();
   await expect(page.getByText('Unavailable after expiry')).toBeVisible();
 });
 
