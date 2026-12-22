@@ -14,7 +14,10 @@ const config: NextConfig = {
         headers: [
           { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
           { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'Referrer-Policy', value: 'no-referrer' },
+          // same-origin, not no-referrer: under no-referrer the browser sends `Origin: null` on the
+          // consent form POST, which the same-origin check on /oauth/authorize then refuses.
+          // Nothing is sent to the tool's host on the redirect back.
+          { key: 'Referrer-Policy', value: 'same-origin' },
         ],
       },
     ];
