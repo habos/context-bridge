@@ -1,9 +1,10 @@
 /**
- * Frames 1.4 OAuth consent, 1.4a nothing selected and 1.4b unverified tool (Screens v4.2+).
+ * Frames 1.4 OAuth consent, 1.4a nothing selected, 1.4b unverified tool and 1.4c request invalid
+ * (Screens v4.8).
  * Data contract from the authorization server (lib/oauth, issue #4 and PR #21):
  * - `loadConsentRequest` validates the query string and returns the client and requested scopes,
  * - the return line follows `redirect.kind`; the "Unverified name" badge and warning banner
- *   follow `client.verified` (a self-registered client can call itself anything),
+ *   follow `isUnverifiedClient` (`client.verified` plus the 1.4b return-host rule),
  * - the form POSTs `hiddenFields`, `decision=allow|deny` and one `granted_scope` per ticked box
  *   to `action` (/oauth/authorize).
  */
@@ -17,6 +18,7 @@ import { Banner } from '@/components/banner';
 import { ConsentForm } from '@/components/consent/consent-form';
 import { Icon } from '@/components/icon';
 import { Logo } from '@/components/logo';
+import { isUnverifiedClient } from '@/lib/consent/identity';
 import { getOAuth } from '@/lib/oauth-server';
 import { loadConsentRequest, SIGN_IN_PATH } from '@/lib/oauth';
 import { getSessionUser } from '@/lib/session';
@@ -64,17 +66,18 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
 
   const { client, redirect: back } = consent;
   const name = client.name;
+  const unverified = isUnverifiedClient(client, back);
   return (
     <Card>
       <h1 className="type-title text-text-primary">
-        {client.verified ? name : `“${name}”`} wants to access your context-bridge account
+        {unverified ? `“${name}”` : name} wants to access your context-bridge account
       </h1>
       <div className="flex flex-col gap-1">
         <p className="flex items-center gap-2">
           <span className="type-body-strong text-text-primary">
-            {client.verified && client.host ? `${name} (${client.host})` : name}
+            {unverified ? name : `${name} (${client.host})`}
           </span>
-          {client.verified ? null : <Badge tone="warning" label="Unverified name" />}
+          {unverified ? <Badge tone="warning" label="Unverified name" /> : null}
         </p>
         <p className="type-small text-text-secondary">
           {back.kind === 'website'
@@ -82,13 +85,13 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
             : 'Will return to an app on this device'}
         </p>
       </div>
-      {client.verified ? null : (
+      {unverified ? (
         <Banner
           tone="warning"
           title="Check this is the tool you are connecting"
           message={`This tool named itself “${name}”, so context-bridge can’t confirm who it is. Only allow access if you started connecting it just now.`}
         />
-      )}
+      ) : null}
       <div className="flex items-center gap-2">
         <Avatar name={user.name} email={user.email} />
         <p className="type-small min-w-0 flex-1 text-text-secondary">Signed in as {user.email}</p>
@@ -102,8 +105,8 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
         <div className="flex items-start gap-2">
           <Icon name="shield" />
           <p className="type-small min-w-0 flex-1 text-text-secondary">
-            {name} can never send anything without showing it to you first, and never sees your
-            Google account data.
+            {name} can’t send anything until you confirm the draft, and never sees your Google
+            account data.
           </p>
         </div>
       </ConsentForm>
