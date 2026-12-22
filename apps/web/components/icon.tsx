@@ -8,13 +8,23 @@ export type IconName =
   | 'arrow-up-down'
   | 'chevron-down'
   | 'check'
+  | 'check-accent'
+  | 'check-muted'
   | 'chevron-right'
+  | 'chevron-right-muted'
+  | 'clock'
   | 'clock-warning'
   | 'copy'
+  | 'copy-muted'
   | 'inbox'
+  | 'mail'
+  | 'refresh'
   | 'search'
+  | 'send'
   | 'shield'
-  | 'tools';
+  | 'tools'
+  | 'trash-on-accent'
+  | 'x-muted';
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: 14 | 16 | 20 }) {
   return (
