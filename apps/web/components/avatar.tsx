@@ -1,5 +1,7 @@
 /** Figma component `Avatar` (4:17): initials on the accent tint. */
-export function initialsOf(name: string, email: string): string {
+export function initialsOf(name: string | null, email: string): string {
+  // No name yet (a recipient who has not fetched): the email's first letter (Figma v4.9).
+  if (name === null) return email.slice(0, 1).toUpperCase();
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters =
     words.length >= 2
@@ -8,7 +10,7 @@ export function initialsOf(name: string, email: string): string {
   return letters.toUpperCase();
 }
 
-export function Avatar({ name, email }: { name: string; email: string }) {
+export function Avatar({ name, email }: { name: string | null; email: string }) {
   return (
     <span
       aria-hidden
