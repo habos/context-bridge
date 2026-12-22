@@ -107,7 +107,9 @@ export function createMcpServer(deps: ToolDeps): McpServer {
       inputSchema: getContextInput,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    guarded('get_context', (args, auth) => getContext(deps, userIdOf(auth), args)),
+    guarded('get_context', (args, auth) =>
+      getContext(deps, userIdOf(auth), args, clientNameOf(auth)),
+    ),
   );
 
   server.registerTool(

@@ -87,7 +87,11 @@ export async function createShare(db: Database, input: NewShareInput): Promise<C
           actorId: input.senderId,
           sharePk: share!.id,
           action: 'share.created',
-          metadata: { shareId, recipients: recipients.length },
+          metadata: {
+            shareId,
+            recipients: recipients.length,
+            ...(input.entry.sourceTool ? { client: input.entry.sourceTool.slice(0, 80) } : {}),
+          },
         });
 
         return {

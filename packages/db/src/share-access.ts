@@ -122,6 +122,8 @@ export async function recordRecipientFetch(
     sharePk: string;
     viewerId: string;
     via: 'share.fetched' | 'share.downloaded';
+    /** Name of the AI tool that fetched it, for the sender's audit trail. */
+    client?: string | null;
   },
   now = new Date(),
 ): Promise<void> {
@@ -136,7 +138,10 @@ export async function recordRecipientFetch(
       actorId: input.viewerId,
       sharePk: input.sharePk,
       action: input.via,
-      metadata: { recipientId: input.recipientId },
+      metadata: {
+        recipientId: input.recipientId,
+        ...(input.client ? { client: input.client.slice(0, 80) } : {}),
+      },
     });
   });
 }
@@ -158,6 +163,8 @@ export interface ShareListRow {
   shareId: string;
   title: string;
   type: string;
+  tags: string[];
+  sourceTool: string | null;
   createdAt: Date;
   expiresAt: Date;
   revokedAt: Date | null;
@@ -186,6 +193,8 @@ export async function listShareRows(
       shareId: shares.shareId,
       title: contextEntries.title,
       type: contextEntries.type,
+      tags: contextEntries.tags,
+      sourceTool: contextEntries.sourceTool,
       createdAt: shares.createdAt,
       expiresAt: shares.expiresAt,
       revokedAt: shares.revokedAt,
@@ -246,6 +255,8 @@ export async function listShareRows(
     shareId: r.shareId,
     title: r.title,
     type: r.type,
+    tags: r.tags,
+    sourceTool: r.sourceTool,
     createdAt: r.createdAt,
     expiresAt: r.expiresAt,
     revokedAt: r.revokedAt,
@@ -297,6 +308,30 @@ export async function revokeShareAsSender(
 // Dashboard: share detail (metadata, never content) and expiry changes
 // ---------------------------------------------------------------------------
 
+/** The audit metadata a sender may see, per action. Everything else stays in the database. */
+export interface AuditDetails {
+  client?: string;
+  expiresAt?: string;
+}
+
+function auditDetails(
+  action: string,
+  metadata: Record<string, string | number | boolean | null> | null,
+): AuditDetails {
+  const m = metadata ?? {};
+  const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  const out: AuditDetails = {};
+  if (action === 'share.created' || action === 'share.fetched') {
+    const client = str(m.client);
+    if (client) out.client = client;
+  }
+  if (action === 'share.expiry_changed') {
+    const expiresAt = str(m.expiresAt);
+    if (expiresAt) out.expiresAt = expiresAt;
+  }
+  return out;
+}
+
 export interface ShareDetail {
   sharePk: string;
   shareId: string;
@@ -319,7 +354,9 @@ export interface ShareDetail {
     notifiedAt: Date | null;
   }[];
   /** Sender only: who did what, newest first. Metadata holds ids and codes only. */
-  audit: { action: string; actorName: string | null; at: Date }[];
+  audit: { action: string; actorName: string | null; at: Date; details: AuditDetails }[];
+  /** Size of the markdown, computed in SQL so the content is never loaded here. */
+  size: { bytes: number; lines: number };
 }
 
 /**
@@ -343,6 +380,8 @@ export async function getShareDetail(
       type: contextEntries.type,
       tags: contextEntries.tags,
       sourceTool: contextEntries.sourceTool,
+      sizeBytes: sql<number>`octet_length(${contextEntries.markdown})::int`,
+      sizeLines: sql<number>`(length(${contextEntries.markdown}) - length(replace(${contextEntries.markdown}, E'\n', '')) + 1)::int`,
       senderName: users.name,
       senderEmail: users.email,
     })
@@ -374,7 +413,12 @@ export async function getShareDetail(
 
   const audit = isSender
     ? await db
-        .select({ action: auditEvents.action, actorName: users.name, at: auditEvents.createdAt })
+        .select({
+          action: auditEvents.action,
+          actorName: users.name,
+          at: auditEvents.createdAt,
+          metadata: auditEvents.metadata,
+        })
         .from(auditEvents)
         .leftJoin(users, eq(users.id, auditEvents.actorId))
         .where(eq(auditEvents.sharePk, row.sharePk))
@@ -395,7 +439,13 @@ export async function getShareDetail(
     expiresAt: row.expiresAt,
     revokedAt: row.revokedAt,
     recipients,
-    audit,
+    audit: audit.map((a) => ({
+      action: a.action,
+      actorName: a.actorName,
+      at: a.at,
+      details: auditDetails(a.action, a.metadata),
+    })),
+    size: { bytes: row.sizeBytes, lines: row.sizeLines },
   };
 }
 
