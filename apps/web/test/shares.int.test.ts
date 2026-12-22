@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { schema, type Database } from '@context-bridge/db';
 import {
+  createEntry,
   createShare,
   createTestDatabase,
   createUser,
@@ -159,6 +160,64 @@ describe('GET /api/shares', () => {
     expect(JSON.stringify(body)).not.toContain(other.email);
   });
 
+  it('searches titles case-insensitively, with counts for the matches only', async () => {
+    const sam = await createUser(t.db);
+    const launch = await createEntry(t.db, sam, { title: 'Q3 Launch recap' });
+    const other = await createEntry(t.db, sam, { title: 'Hiring plan' });
+    await createShare(t.db, sam, { entry: launch });
+    await revokedShare(t.db, sam, { entry: other });
+    const body = await (
+      await handleListShares(deps, get('/api/shares?direction=sent&q=%20launch%20', sam.id))
+    ).json();
+    expect(body.items.map((i: { title: string }) => i.title)).toEqual(['Q3 Launch recap']);
+    expect(body.counts.all).toBe(1);
+    expect(body.counts.revoked).toBe(0);
+    const tooLong = await handleListShares(deps, get(`/api/shares?q=${'x'.repeat(101)}`, sam.id));
+    expect(tooLong.status).toBe(400);
+  });
+
+  it('names a recipient only after they have fetched, so accounts cannot be probed', async () => {
+    const sam = await createUser(t.db, { name: 'Sam Rivera' });
+    const priya = await createUser(t.db, { name: 'Priya Shah' });
+    const jordan = await createUser(t.db, { name: 'Jordan Lee' });
+    const { share } = await createShare(t.db, sam, {
+      recipients: [priya, jordan, 'pat@example.test'],
+    });
+    const names = async () => {
+      const list = await (
+        await handleListShares(deps, get('/api/shares?direction=sent', sam.id))
+      ).json();
+      const detail = await (
+        await handleShareDetail(deps, get(`/api/shares/${share.shareId}`, sam.id), share.shareId)
+      ).json();
+      const pick = (rs: { email: string; name: string | null }[]) =>
+        Object.fromEntries(rs.map((r) => [r.email, r.name]));
+      return { list: pick(list.items[0].recipients), detail: pick(detail.recipients) };
+    };
+
+    // Before any fetch: no names, even for addresses that have an account.
+    const before = await names();
+    for (const view of [before.list, before.detail]) {
+      expect(view).toEqual({ [priya.email]: null, [jordan.email]: null, 'pat@example.test': null });
+    }
+
+    // Priya downloads it: her name appears; Jordan's still does not.
+    expect(await download(t.db, priya.id, share.shareId)).not.toBeNull();
+    const after = await names();
+    for (const view of [after.list, after.detail]) {
+      expect(view).toEqual({
+        [priya.email]: 'Priya Shah',
+        [jordan.email]: null,
+        'pat@example.test': null,
+      });
+    }
+
+    const received = await (
+      await handleListShares(deps, get('/api/shares?direction=received', jordan.id))
+    ).json();
+    expect(received.items[0].sender.name).toBe('Sam Rivera');
+  });
+
   it('pages with a cursor and refuses a bad one', async () => {
     const sam = await createUser(t.db);
     for (let i = 0; i < 3; i++) await createShare(t.db, sam);
@@ -223,7 +282,9 @@ describe('GET /api/shares/:shareId', () => {
       await handleShareDetail(deps, get(`/api/shares/${share.shareId}`, alex.id), share.shareId)
     ).json();
     expect(body.status).toBe('revoked');
-    expect(body.recipients).toEqual([{ email: alex.email, fetchedAt: null, notifiedAt: null }]);
+    expect(body.recipients).toEqual([
+      { email: alex.email, name: null, fetchedAt: null, notifiedAt: null },
+    ]);
     expect(body).not.toHaveProperty('audit');
   });
 

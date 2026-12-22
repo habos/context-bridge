@@ -21,6 +21,8 @@ export interface ShareListOptions {
   sort: SortOption;
   cursor?: string | undefined;
   limit: number;
+  /** Case-insensitive title search. Counts and paging apply to the matching shares. */
+  q?: string | undefined;
 }
 
 export interface ShareListItem {
@@ -34,7 +36,7 @@ export interface ShareListItem {
   revokedAt: string | null;
   sender: { name: string; email: string };
   /** Sent list: every recipient. Received list: only the viewer. */
-  recipients: { email: string; fetchedAt: string | null }[];
+  recipients: { email: string; name: string | null; fetchedAt: string | null }[];
 }
 
 export interface ShareList {
@@ -79,7 +81,10 @@ export async function listShares(
   now = new Date(),
 ): Promise<ShareList> {
   const offset = decodeCursor(opts.cursor);
-  const rows = await listShareRows(db, viewer, opts.direction);
+  const needle = opts.q?.trim().toLocaleLowerCase();
+  const rows = (await listShareRows(db, viewer, opts.direction)).filter(
+    (r) => !needle || r.title.toLocaleLowerCase().includes(needle),
+  );
 
   const counts = Object.fromEntries(STATUS_FILTERS.map((f) => [f, 0])) as Record<
     StatusFilter,
@@ -110,6 +115,7 @@ export async function listShares(
         sender: { name: r.sender.name, email: r.sender.email },
         recipients: r.recipients.map((x) => ({
           email: x.email,
+          name: x.name,
           fetchedAt: x.firstFetchedAt?.toISOString() ?? null,
         })),
       };
