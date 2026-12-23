@@ -243,6 +243,44 @@ describe('find_shared_context', () => {
     expect(items(broken)[0]!.shareId).toBe(id);
   });
 
+  it('finds a share from a whole question without embeddings, best match first (#55)', async () => {
+    const sam = await createUser(t.db);
+    const bob = await createUser(t.db);
+    const samToken = (await createGrant(t.db, sam)).accessToken;
+    const bobToken = (await createGrant(t.db, bob, { scopes: ['read'] })).accessToken;
+    const pricing = await share(
+      samToken,
+      'Q1 pricing decision',
+      'We agreed to launch the Team plan at $12 per seat, billed monthly.',
+      [bob.email],
+      null,
+    );
+    const onboarding = await share(
+      samToken,
+      'Customer onboarding checklist',
+      'Create the workspace, invite the admin, then book a kickoff call.',
+      [bob.email],
+      null,
+    );
+    const lunch = await share(samToken, 'Team lunch', 'Friday at noon.', [bob.email], null);
+    const find = async (query: string) =>
+      items(await callTool(t.db, bobToken, 'find_shared_context', { query }, null)).map(
+        (i) => i.shareId,
+      );
+
+    expect((await find('pricing'))[0]).toBe(pricing);
+    expect((await find('pricing decision'))[0]).toBe(pricing);
+    expect((await find('what did we decide about pricing for the launch'))[0]).toBe(pricing);
+    expect((await find('new customer setup steps'))[0]).toBe(onboarding);
+    // "team" alone matches lunch too, but the share that has every term comes first.
+    const both = await find('team plan pricing');
+    expect(both[0]).toBe(pricing);
+    expect(both).toContain(lunch);
+    // Stop words only, or nothing that stems to a lexeme, finds nothing and does not error.
+    expect(await find('what did we')).toEqual([]);
+    expect(await find('!!! ???')).toEqual([]);
+  });
+
   it('needs the read scope', async () => {
     const u = await createUser(t.db);
     const token = (await createGrant(t.db, u, { scopes: ['share'] })).accessToken;

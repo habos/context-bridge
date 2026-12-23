@@ -59,13 +59,20 @@ export async function searchShares(
   now = new Date(),
 ): Promise<SearchHit[]> {
   const where = readableShares(viewer, input.direction, now);
-  const tsq = sql`websearch_to_tsquery('english', ${input.query})`;
+  // Clients pass whole questions ("what did we decide about pricing for the launch"), so the
+  // full-text leg matches ANY of the query's lexemes. Shares that match all of them (the
+  // websearch AND query) rank first, then by cover density over the OR query.
+  const allTerms = sql`websearch_to_tsquery('english', ${input.query})`;
+  const anyTerm = sql`replace(plainto_tsquery('english', ${input.query})::text, ' & ', ' | ')::tsquery`;
 
   const fts = sql`
     select ${shares.id} as share_pk,
-           row_number() over (order by ts_rank_cd(${contextEntries.search}, ${tsq}) desc, ${shares.createdAt} desc) as rank
+           row_number() over (
+             order by (${contextEntries.search} @@ ${allTerms}) desc,
+                      ts_rank_cd(${contextEntries.search}, ${anyTerm}) desc,
+                      ${shares.createdAt} desc) as rank
     from ${shares} join ${contextEntries} on ${contextEntries.id} = ${shares.entryId}
-    where ${where} and ${contextEntries.search} @@ ${tsq}
+    where ${where} and ${contextEntries.search} @@ ${anyTerm}
     order by rank limit ${LEG_LIMIT}`;
 
   const vec = input.queryEmbedding
