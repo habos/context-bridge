@@ -3,8 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+import { deleteDialogBody } from '@/lib/account-copy';
 
 /**
  * Delete account card (Figma 4.4) and its dialog (4.4a). The dialog only enables Delete once
@@ -82,12 +81,7 @@ export function DeleteAccount({ sentCount, toolCount }: { sentCount: number; too
           <h2 id="delete-dialog-title" className="type-title text-text-primary">
             Delete your account?
           </h2>
-          <p className="type-body text-text-secondary">
-            This permanently deletes your account, the {plural(sentCount, 'share', 'shares')} you
-            sent (recipients lose access straight away) and your{' '}
-            {plural(toolCount, 'connected tool', 'connected tools')}. Download your data first if
-            you want a copy.
-          </p>
+          <p className="type-body text-text-secondary">{deleteDialogBody(sentCount, toolCount)}</p>
           <div className="flex flex-col gap-2">
             <label htmlFor={inputId} className="type-small-strong text-text-primary">
               Type DELETE to confirm
