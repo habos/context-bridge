@@ -295,3 +295,21 @@ export function samplePrompt(senderName: string, title: string, shareId: string)
 export function firstName(name: string, email: string): string {
   return name.trim().split(/\s+/)[0] || email;
 }
+
+/** "Connected 2 Dec 2026 · last used today, 14:32" (Figma 4.3). */
+export function toolMeta(connectedAt: Date, lastUsedAt: Date | null, now: Date): string {
+  const used = !lastUsedAt
+    ? 'not used yet'
+    : toDateInputValue(lastUsedAt) === toDateInputValue(now)
+      ? `last used today, ${formatTime(lastUsedAt)}`
+      : `last used ${formatDate(lastUsedAt)}`;
+  return `Connected ${formatDate(connectedAt)} · ${used}`;
+}
+
+const MONOGRAMS: Record<string, string> = { chatgpt: 'G', cursor: 'Cu', gemini: 'Ge' };
+
+/** Tile letters for a tool (Figma 4.3: Claude "C", ChatGPT "G", Cursor "Cu"). */
+export function toolMonogram(name: string): string {
+  const key = name.trim().toLowerCase();
+  return MONOGRAMS[key] ?? (name.trim()[0] ?? '?').toUpperCase();
+}

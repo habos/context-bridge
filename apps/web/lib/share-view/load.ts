@@ -1,5 +1,11 @@
 import 'server-only';
-import { getShareDetail, getViewer, listShares, type ShareListItem } from '@context-bridge/db';
+import {
+  getShareDetail,
+  getViewer,
+  listConnectedTools,
+  listShares,
+  type ShareListItem,
+} from '@context-bridge/db';
 import { primaryStatus } from '@context-bridge/shared';
 import { getDb } from '@/lib/db';
 import type { SessionUser } from '@/lib/session';
@@ -10,6 +16,8 @@ export interface SharesScreen {
   list: Awaited<ReturnType<typeof listShares>>;
   sent: DirectionSummary;
   received: DirectionSummary;
+  /** Connected AI tools; with no shares either, the page shows Figma 1.2. */
+  toolCount: number;
 }
 
 export interface DirectionSummary {
@@ -50,7 +58,7 @@ export async function loadSharesScreen(
   const viewer = await getViewer(db, user.id);
   if (!viewer) return null;
   const everything = { status: 'all', sort: 'newest', limit: 2000 } as const;
-  const [sentAll, receivedAll, list] = await Promise.all([
+  const [sentAll, receivedAll, list, tools] = await Promise.all([
     listShares(db, viewer, { direction: 'sent', ...everything }, now),
     listShares(db, viewer, { direction: 'received', ...everything }, now),
     listShares(
@@ -65,8 +73,14 @@ export async function loadSharesScreen(
       },
       now,
     ),
+    listConnectedTools(db, user.id),
   ]);
-  return { list, sent: summarise(sentAll.items), received: summarise(receivedAll.items) };
+  return {
+    list,
+    sent: summarise(sentAll.items),
+    received: summarise(receivedAll.items),
+    toolCount: tools.length,
+  };
 }
 
 /** Share detail for its sender (Figma 4.2). Null for anything else, so the page can 404. */

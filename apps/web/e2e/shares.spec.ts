@@ -1,4 +1,4 @@
-import { createEntry, createShare, createUser } from '@context-bridge/testing';
+import { createEntry, createGrant, createShare, createUser } from '@context-bridge/testing';
 import { expect, test } from './fixtures';
 
 /** Shares list and sent share detail (Figma 4.1 to 4.2c; issue #12). Every test uses a new user. */
@@ -132,9 +132,23 @@ test("another user's share and a received share answer 404 on /sent", async ({
   }
 });
 
-test('the Received tab explains an empty list (4.1c)', async ({ page, signIn }) => {
+test('the Received tab explains an empty list (4.1c)', async ({ page, db, signIn }) => {
   const me = await signIn();
+  // With a tool connected, Shares shows the tabs rather than the getting-started screen (1.2).
+  await createGrant(db, me);
   await page.goto('/?tab=received');
   await expect(page.getByRole('heading', { name: 'Nothing shared with you yet' })).toBeVisible();
   await expect(page.getByText(`When someone shares context with ${me.email}`)).toBeVisible();
+});
+
+test('a new account sees how to get started (1.2)', async ({ page, signIn }) => {
+  const me = await signIn();
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'Connect an AI tool to start sharing' }),
+  ).toBeVisible();
+  await expect(page.getByText(`Shares sent to ${me.email} will appear here too.`)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Connect an AI tool' }).click();
+  await expect(page).toHaveURL(/\/tools\/connect$/);
 });

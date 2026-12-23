@@ -11,6 +11,7 @@ import {
   StatusChips,
 } from '@/components/shares/list-parts';
 import { ShareRows, type ListItem } from '@/components/shares/share-list';
+import { GettingStarted } from '@/components/shares/getting-started';
 import { SortMenu } from '@/components/shares/sort-menu';
 import {
   daysAgo,
@@ -25,7 +26,7 @@ import { loadSharesScreen, type DirectionSummary } from '@/lib/share-view/load';
 import { requireSessionUser } from '@/lib/session';
 
 /**
- * Shares (Figma 4.1 Sent, 4.1d Received, 4.1c/4.1g empty tabs, 4.1e/4.1h no matches).
+ * Shares (Figma 1.2 when there is nothing yet, 4.1 Sent, 4.1d Received, 4.1c/4.1g empty tabs, 4.1e/4.1h no matches).
  * Tab, status, sort, search and page size live in the URL, so every state has a link and
  * the screen works before scripts load. Loading is 4.1a (loading.tsx); errors are 4.1b (error.tsx).
  */
@@ -42,6 +43,15 @@ export default async function SharesPage({
   const { list, sent, received } = screen;
   const noun = `${params.tab} share${list.total === 1 ? '' : 's'}`;
   const tabTotal = params.tab === 'sent' ? sent.total : received.total;
+
+  if (sent.total === 0 && received.total === 0 && screen.toolCount === 0 && !params.q) {
+    return (
+      <div className={`flex flex-col gap-5 md:gap-6 ${PAGE_PADDING}`}>
+        <SharesHeader search={null} />
+        <GettingStarted email={user.email} />
+      </div>
+    );
+  }
 
   return (
     <div className={`flex flex-col gap-5 md:gap-6 ${PAGE_PADDING}`}>
