@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@context-bridge/shared": "workspace:*",
-    "nodemailer": "^10.6.7"
+    "nodemailer": "^10.6.11"
   },
   "devDependencies": {
     "@types/nodemailer": "^8.0.2"
