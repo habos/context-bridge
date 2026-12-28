@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@context-bridge/testing": "workspace:*",
-    "tsup": "^8.5.0",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.16"
   }
 }
